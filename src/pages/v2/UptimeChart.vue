@@ -89,7 +89,7 @@ export default {
                 days: 0 },
             inFlight: 0,
             // Daily uptime only shifts as the current day's percentage
-            // shifts — gradual. 5 minutes is plenty.
+            // shifts, gradual. 5 minutes is plenty.
             refreshHandle: null,
             refreshIntervalMs: 300000,
         };

@@ -215,7 +215,7 @@ export function getToastErrorTimeout() {
 // ("HTTP 503", "All connection attempts failed", DNS results, etc.) are
 // rendered as-is.
 const STATUS_MESSAGE_HUMANIZATIONS = {
-    ReadTimeout: "Read timeout — server didn't respond in time",
+    ReadTimeout: "Read timeout: server didn't respond in time",
     ConnectTimeout: "Connection timed out",
     WriteTimeout: "Write timeout",
     PoolTimeout: "Connection pool timeout",

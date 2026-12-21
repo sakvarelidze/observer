@@ -256,7 +256,7 @@ export default {
     },
     mounted() {
         this.fetchPage();
-        // Light auto-refresh — every 30s the page polls for new heartbeats
+        // Light auto-refresh, every 30s the page polls for new heartbeats
         // so visitors don't have to manually reload.
         this.refreshHandle = setInterval(() => this.fetchHeartbeats(), 30000);
     },
@@ -414,7 +414,7 @@ export default {
         },
         relativeTime(value) {
             if (!value) {
-                return "—";
+                return "-";
             }
             try {
                 return dayjs(value).fromNow();

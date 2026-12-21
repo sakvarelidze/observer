@@ -2,7 +2,7 @@
     <div class="settings-page">
         <header class="page-head">
             <h2 class="page-title">General</h2>
-            <p class="page-sub">core workspace settings — timezone, entry page, base URL.</p>
+            <p class="page-sub">core workspace settings: timezone, entry page, base URL.</p>
         </header>
 
         <div v-if="loading" class="page-loading">
@@ -106,7 +106,7 @@
             <div v-if="$root.info?.isContainer" class="field row-toggle">
                 <div class="toggle-text">
                     <span class="field-label">DNS cache (nscd)</span>
-                    <span class="field-help">recommended on docker — caches DNS lookups so transient resolver hiccups don't trigger false alarms.</span>
+                    <span class="field-help">recommended on docker. caches DNS lookups so transient resolver hiccups don't trigger false alarms.</span>
                 </div>
                 <button
                     type="button"

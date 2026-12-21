@@ -3,15 +3,15 @@
 </h1>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Observer dashboard — pulse-wall view showing 53 monitors with live heartbeat bars, response times, and uptime percentages" width="100%">
+  <img src="docs/screenshots/dashboard.png" alt="Observer dashboard, pulse-wall view showing 53 monitors with live heartbeat bars, response times, and uptime percentages" width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard_monitor.png" alt="Observer monitor dashboard — detailed overview of a monitor with live heartbeat bars, response times, and uptime percentages" width="100%">
+  <img src="docs/screenshots/dashboard_monitor.png" alt="Observer monitor dashboard, detailed overview of a monitor with live heartbeat bars, response times, and uptime percentages" width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/status_page.png" alt="Observer Status Page — pulse-wall view showing monitors with live heartbeat bars, response times, and uptime percentages" width="100%">
+  <img src="docs/screenshots/status_page.png" alt="Observer Status Page, pulse-wall view showing monitors with live heartbeat bars, response times, and uptime percentages" width="100%">
 </p>
 
 A self-hosted uptime and infrastructure monitor. Probe HTTP / DNS / Ping / SMTP / SNMP / MongoDB / RabbitMQ / Tailscale endpoints on a schedule, get alerts when something breaks, and publish a public status page.
@@ -63,7 +63,7 @@ The frontend will be available at `http://localhost:3000`, the API at `http://lo
 **UI**
 
 - Pulse-wall dashboard with per-monitor heartbeat bars, status pills, and ⌘K command palette for jump-to-monitor / jump-to-page.
-- Live updates via REST polling — no WebSocket, no long-poll, no service worker.
+- Live updates via REST polling, no WebSocket, no long-poll, no service worker.
 - Multi-language UI.
 - Public status page in the same dark v2 aesthetic.
 
@@ -82,9 +82,9 @@ The frontend will be available at `http://localhost:3000`, the API at `http://lo
                                 └──────────────────────┘
 ```
 
-- **Backend** — `server/` is a FastAPI app. The runner is a `@repeat_every` task that fans monitor probes out via `asyncio.gather`, persists heartbeats, and dispatches notifications via fire-and-forget tasks so a slow webhook can't delay the next tick. SQLAlchemy 2.0 async ORM, SQLite by default (`aiosqlite`), Postgres supported via `asyncpg`.
-- **Frontend** — `src/` is a Vue 3 SPA built with Vite. v2 pages live under `src/pages/v2/`. Scoped SCSS, no runtime template compiler.
-- **Notification providers** — `server/notification_providers/<name>.py`. Each is a small `NotificationProvider` subclass that builds its native payload from the structured primitives `build_status_message` returns. Dropping in a new provider is a one-file change plus a frontend catalog entry in `src/pages/v2/MonitorFields.vue`.
+- **Backend**: `server/` is a FastAPI app. The runner is a `@repeat_every` task that fans monitor probes out via `asyncio.gather`, persists heartbeats, and dispatches notifications via fire-and-forget tasks so a slow webhook can't delay the next tick. SQLAlchemy 2.0 async ORM, SQLite by default (`aiosqlite`), Postgres supported via `asyncpg`.
+- **Frontend**: `src/` is a Vue 3 SPA built with Vite. v2 pages live under `src/pages/v2/`. Scoped SCSS, no runtime template compiler.
+- **Notification providers**: `server/notification_providers/<name>.py`. Each is a small `NotificationProvider` subclass that builds its native payload from the structured primitives `build_status_message` returns. Dropping in a new provider is a one-file change plus a frontend catalog entry in `src/pages/v2/MonitorFields.vue`.
 
 ## Development
 
@@ -105,7 +105,7 @@ npm run dev
 
 Then open `http://localhost:3000`.
 
-`npm run dev` starts Vite first, then FastAPI; the Vite config proxies `/api` to the backend so you get HMR on the Vue side and a live-reloading Python server without juggling tabs. The dev script invokes `python3` from your `PATH`, so make sure the venv is activated in the same shell — otherwise the backend won't find its dependencies.
+`npm run dev` starts Vite first, then FastAPI; the Vite config proxies `/api` to the backend so you get HMR on the Vue side and a live-reloading Python server without juggling tabs. The dev script invokes `python3` from your `PATH`, so make sure the venv is activated in the same shell, otherwise the backend won't find its dependencies.
 
 ### Common scripts
 
@@ -135,7 +135,7 @@ Behavior is driven by env vars; sensible defaults make most of these optional.
 | Var                                | Default                                | Purpose                                              |
 | ---------------------------------- | -------------------------------------- | ---------------------------------------------------- |
 | `DATABASE_URL`                     | `sqlite+aiosqlite:///./data/observer.db` | SQLAlchemy async URL (see below)                   |
-| `JWT_SECRET`                       | random per-process                     | Session signing key — **set explicitly in production** to keep sessions across restarts |
+| `JWT_SECRET`                       | random per-process                     | Session signing key, **set explicitly in production** to keep sessions across restarts |
 | `PORT`                             | `3001`                                 | FastAPI listen port                                  |
 | `RUNNER_TICK_SECONDS`              | `5`                                    | Probe scheduler tick                                 |
 | `HEARTBEAT_PRUNE_INTERVAL_SECONDS` | `3600`                                 | How often the retention pruner runs                  |
@@ -148,7 +148,7 @@ The `keepDataPeriodDays` retention setting (and most other UI settings) live in 
 Observer runs against SQLite, Postgres, or MySQL/MariaDB. Pick one by setting `DATABASE_URL`:
 
 ```bash
-# SQLite — default, single file on disk, zero setup
+# SQLite, default, single file on disk, zero setup
 DATABASE_URL=sqlite+aiosqlite:///./data/observer.db
 
 # Postgres
@@ -181,7 +181,7 @@ For SQLite users on existing databases that came from the original Uptime Kuma l
 
 ## API
 
-A live OpenAPI spec is generated by FastAPI at runtime — visit `http://<host>:3001/docs` for the Swagger UI or `http://<host>:3001/redoc` for the ReDoc view.
+A live OpenAPI spec is generated by FastAPI at runtime, visit `http://<host>:3001/docs` for the Swagger UI or `http://<host>:3001/redoc` for the ReDoc view.
 
 ### Authenticating
 
@@ -198,7 +198,7 @@ Mint API keys under **Settings → API Keys**. Three roles:
 | `write`     | All other methods       |
 | `readwrite` | Everything              |
 
-The plaintext key is shown once at creation time. Store it then — the database only keeps a SHA-256 hash.
+The plaintext key is shown once at creation time. Store it then, the database only keeps a SHA-256 hash.
 
 ### Bulk-creating monitors
 
@@ -222,15 +222,15 @@ curl -X POST https://observer.example.com/api/monitors \
 
 A few things worth knowing for scripts:
 
-- Both `snake_case` and `camelCase` keys are accepted on input — pick one and stay consistent (responses use `camelCase` for fields with an alias and `snake_case` for the rest).
+- Both `snake_case` and `camelCase` keys are accepted on input, pick one and stay consistent (responses use `camelCase` for fields with an alias and `snake_case` for the rest).
 - `name` must be unique. Duplicates return `400 monitorNameTaken`.
 - The endpoint kicks off an immediate first probe, so a real heartbeat lands in the UI within seconds rather than after the first interval.
-- The full schema (every settable field with its default) lives in `MonitorSchema` in `server/routers/api.py` — also viewable interactively at `/docs`.
+- The full schema (every settable field with its default) lives in `MonitorSchema` in `server/routers/api.py`: also viewable interactively at `/docs`.
 
 ## Contributing
 
-Issues and pull requests are welcome. The details — branch naming, commit style, code conventions, and the project's stance on AI-assisted contributions — live in [CONTRIBUTING.md](./CONTRIBUTING.md). If you're an AI coding agent (Claude Code, Cursor, Codex, etc.) working in a clone, also read [AGENTS.md](./AGENTS.md) for the operational rules. Security disclosures go through [SECURITY.md](./SECURITY.md).
+Issues and pull requests are welcome. The details, branch naming, commit style, code conventions, and the project's stance on AI-assisted contributions, live in [CONTRIBUTING.md](./CONTRIBUTING.md). If you're an AI coding agent (Claude Code, Cursor, Codex, etc.) working in a clone, also read [AGENTS.md](./AGENTS.md) for the operational rules. Security disclosures go through [SECURITY.md](./SECURITY.md).
 
 ## License
 
-MIT — see [LICENSE](./LICENSE). Original Uptime Kuma codebase © 2021 Louis Lam; subsequent rewrite and additions © 2025-2026 Saba Sakvarelidze.
+MIT, see [LICENSE](./LICENSE). Original Uptime Kuma codebase © 2021 Louis Lam; subsequent rewrite and additions © 2025-2026 Saba Sakvarelidze.

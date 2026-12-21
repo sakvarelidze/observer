@@ -20,7 +20,7 @@ from .database import Base
 # All `Column(String)` declarations carry an explicit length. SQLite and
 # Postgres treat unbounded VARCHAR fine, but MySQL/MariaDB require a
 # length and will refuse to CREATE TABLE without one. Lengths are sized
-# to the actual data — usernames/names/types fit comfortably in 255,
+# to the actual data, usernames/names/types fit comfortably in 255,
 # URLs use 2048 (the practical web max), TOTP/bcrypt/token columns also
 # fit in 255. Free-text fields (descriptions, DNS results, etc.) use
 # Text, which translates to TEXT on every supported engine without a
@@ -100,7 +100,7 @@ class Monitor(Base):
     packet_size = Column(Integer, default=56)
     # Slow-response alerting: when set, fire a notification once
     # `slow_response_consecutive` consecutive UP probes have ping >
-    # threshold. `slow_alert_active` debounces — flip True when the
+    # threshold. `slow_alert_active` debounces, flip True when the
     # alert fires, back to False on the first non-slow probe so the
     # next slow streak starts fresh.
     slow_response_threshold_ms = Column(Integer, nullable=True)
@@ -108,7 +108,7 @@ class Monitor(Base):
     slow_alert_active = Column(Boolean, nullable=False, default=False, server_default=expression.false())
 
     # Note: `unique=True` on push_token (above) gives us "unique among
-    # non-null values" semantics on every supported engine — SQLite,
+    # non-null values" semantics on every supported engine, SQLite,
     # Postgres, and MySQL all allow multiple NULLs in a UNIQUE column.
     # The previous SQLite-specific partial index was redundant.
 

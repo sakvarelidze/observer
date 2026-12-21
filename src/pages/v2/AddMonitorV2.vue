@@ -27,7 +27,7 @@
         <transition name="step" mode="out-in">
             <section v-if="!typeChosen" key="picker" class="step-pane">
                 <h2 class="step-title">what do you want to monitor?</h2>
-                <p class="step-sub">pick a type to continue. more monitor types are coming — open an issue if there's a specific one you need.</p>
+                <p class="step-sub">pick a type to continue. more monitor types are coming. open an issue if there's a specific one you need.</p>
 
                 <div class="type-grid">
                     <button
@@ -264,7 +264,7 @@ export default {
             };
         },
         tryHydrateFromClone() {
-            // Idempotent — bail once the form is filled, otherwise reactivity
+            // Idempotent, bail once the form is filled, otherwise reactivity
             // on $root.monitorList would clobber user edits whenever a poll
             // refreshes the list.
             if (this.cloneAttempted) {
@@ -284,7 +284,7 @@ export default {
                 // looping, surface a helpful note, and let the user pick
                 // a type by hand.
                 this.cloneAttempted = true;
-                this.error = `cloning ${m.type} monitors isn't supported here yet — pick a type manually.`;
+                this.error = `cloning ${m.type} monitors isn't supported here yet. pick a type manually.`;
                 return;
             }
             this.cloneAttempted = true;

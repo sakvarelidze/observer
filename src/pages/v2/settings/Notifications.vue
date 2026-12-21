@@ -347,7 +347,7 @@ export default {
         },
         async toggleActive(channel) {
             const next = !channel.active;
-            // Optimistic — flip the row immediately, roll back on error.
+            // Optimistic, flip the row immediately, roll back on error.
             const original = channel.active;
             channel.active = next;
             try {

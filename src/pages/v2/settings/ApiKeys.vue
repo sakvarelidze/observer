@@ -3,7 +3,7 @@
         <header class="page-head">
             <div class="page-head-text">
                 <h2 class="page-title">API Keys</h2>
-                <p class="page-sub">programmatic access to your Observer instance. each key is shown once at creation — store it in a password manager.</p>
+                <p class="page-sub">programmatic access to your Observer instance. each key is shown once at creation. store it in a password manager.</p>
             </div>
             <button
                 v-if="!loading && !creating && !justCreated"
@@ -25,7 +25,7 @@
             <transition name="inline-form">
                 <div v-if="justCreated" class="reveal-panel">
                     <div class="reveal-head">
-                        <span class="reveal-title">copy this — it won't be shown again</span>
+                        <span class="reveal-title">copy this. it won't be shown again</span>
                         <button type="button" class="reveal-dismiss" @click="dismissReveal">
                             <font-awesome-icon icon="times" />
                         </button>
@@ -72,9 +72,9 @@
                             <label class="field flex-1">
                                 <span class="field-label">role</span>
                                 <select v-model="createDraft.role" class="input">
-                                    <option value="read">read — list monitors &amp; status</option>
-                                    <option value="write">write — mutate (no read)</option>
-                                    <option value="readwrite">read + write — full access</option>
+                                    <option value="read">read: list monitors &amp; status</option>
+                                    <option value="write">write: mutate (no read)</option>
+                                    <option value="readwrite">read + write: full access</option>
                                 </select>
                             </label>
                             <label class="field flex-1">
@@ -237,7 +237,7 @@ export default {
         },
         relativeTime(value) {
             if (!value) {
-                return "—";
+                return "-";
             }
             try {
                 return dayjs(value).fromNow();
@@ -250,7 +250,7 @@ export default {
                 case "read": return "read";
                 case "write": return "write";
                 case "readwrite": return "read + write";
-                default: return role || "—";
+                default: return role || "-";
             }
         },
         keyExpired(key) {
@@ -307,7 +307,7 @@ export default {
                     return;
                 }
                 // Reveal the clear key once. Server only returns it on
-                // create, never again — store it before the user navigates.
+                // create, never again, store it before the user navigates.
                 this.justCreated = { key: data.key,
                     id: data.id,
                     name };

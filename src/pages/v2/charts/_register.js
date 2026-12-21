@@ -1,4 +1,4 @@
-// Single registration site for Chart.js — every v2 chart imports this
+// Single registration site for Chart.js, every v2 chart imports this
 // once and the registry is set up before the first render. Keeping the
 // imports minimal (vs. `...registerables`) trims the bundle.
 import {

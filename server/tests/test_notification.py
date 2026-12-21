@@ -233,7 +233,7 @@ async def test_slack_send_test_event(monkeypatch):
     assert attach["color"] == "#3B82F6"
     blocks = attach["blocks"]
     assert blocks[0]["text"]["text"].startswith("🔔 Observer test alert")
-    # No fields/context block in test mode — just header + sample-message section
+    # No fields/context block in test mode, just header + sample-message section
     assert all(b.get("type") != "context" for b in blocks)
 
 
@@ -546,7 +546,7 @@ async def test_heartbeat_pruner_zero_days_is_noop(tmp_path):
 @pytest.mark.asyncio
 async def test_load_last_heartbeats_returns_latest_per_monitor(tmp_path):
     """The greatest-time-per-group query returns the most recent
-    heartbeat per monitor in a single round-trip — replacing the old N+1
+    heartbeat per monitor in a single round-trip, replacing the old N+1
     `SELECT … LIMIT 1` per monitor."""
     import datetime
     from server.server import _load_last_heartbeats
@@ -559,7 +559,7 @@ async def test_load_last_heartbeats_returns_latest_per_monitor(tmp_path):
             session.add(models.Monitor(id=mid, name=name, type="http", url="http://x", interval=60))
         now = datetime.datetime.utcnow()
 
-        # Monitor 1: three heartbeats — newest is "1-newest"
+        # Monitor 1: three heartbeats, newest is "1-newest"
         session.add(models.Heartbeat(monitor_id=1, status=1, time=now - datetime.timedelta(minutes=10), msg="1-old"))
         session.add(models.Heartbeat(monitor_id=1, status=0, time=now - datetime.timedelta(minutes=5), msg="1-mid"))
         session.add(models.Heartbeat(monitor_id=1, status=1, time=now, msg="1-newest"))
@@ -567,7 +567,7 @@ async def test_load_last_heartbeats_returns_latest_per_monitor(tmp_path):
         # Monitor 2: one heartbeat
         session.add(models.Heartbeat(monitor_id=2, status=1, time=now - datetime.timedelta(seconds=30), msg="2-only"))
 
-        # Monitor 3: no heartbeats — should NOT appear in the result
+        # Monitor 3: no heartbeats, should NOT appear in the result
         await session.commit()
 
         out = await _load_last_heartbeats(session, [1, 2, 3])
@@ -760,7 +760,7 @@ def test_incidents_groups_consecutive_down_runs(tmp_path):
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
                 base = datetime.datetime.utcnow() - datetime.timedelta(hours=4)
-                # UP UP DOWN DOWN DOWN UP UP DOWN DOWN UP — two incidents.
+                # UP UP DOWN DOWN DOWN UP UP DOWN DOWN UP, two incidents.
                 seq = [
                     (0, 1), (1, 1),
                     (2, 0), (3, 0), (4, 0),       # incident A: 2 min long
@@ -803,7 +803,7 @@ def test_incidents_groups_consecutive_down_runs(tmp_path):
 
 
 def test_incidents_pending_does_not_split_a_run(tmp_path):
-    """A PENDING probe in the middle of a DOWN run is ignored — the
+    """A PENDING probe in the middle of a DOWN run is ignored, the
     incident stays as one continuous run, not two."""
     import datetime
 
@@ -813,7 +813,7 @@ def test_incidents_pending_does_not_split_a_run(tmp_path):
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
                 base = datetime.datetime.utcnow() - datetime.timedelta(hours=2)
-                # UP DOWN PENDING DOWN UP — one incident, not two.
+                # UP DOWN PENDING DOWN UP, one incident, not two.
                 seq = [
                     (0, 1), (1, 0), (2, 2), (3, 0), (4, 1),
                 ]
@@ -843,7 +843,7 @@ def test_incidents_ongoing_is_marked(tmp_path):
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
                 base = datetime.datetime.utcnow() - datetime.timedelta(minutes=5)
-                # UP DOWN DOWN — still down at request time.
+                # UP DOWN DOWN, still down at request time.
                 seq = [(0, 1), (1, 0), (2, 0)]
                 for offset, status in seq:
                     session.add(models.Heartbeat(
@@ -910,7 +910,7 @@ def test_uptime_badge_renders_svg_with_correct_color(tmp_path):
                 await session.commit()
         asyncio.run(seed())
 
-        # Drop auth — badges must work for unauth'd embedders.
+        # Drop auth, badges must work for unauth'd embedders.
         client.headers.pop("Authorization", None)
 
         for mid, expected_color, expected_value in [
@@ -984,7 +984,7 @@ def test_uptime_daily_excludes_pending_and_maintenance(tmp_path):
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
                 now = datetime.datetime.utcnow()
-                # Today: 4 UP, 1 PENDING, 1 MAINTENANCE — only the
+                # Today: 4 UP, 1 PENDING, 1 MAINTENANCE, only the
                 # four UPs are valid up/down samples, so uptime is 100%.
                 for offset_min, status in [(2, 1), (3, 1), (4, 1), (5, 1), (6, 2), (7, 3)]:
                     session.add(models.Heartbeat(
@@ -1044,7 +1044,7 @@ def test_ping_stats_30d_uses_8h_buckets(tmp_path):
 
 @pytest.mark.asyncio
 async def test_dispatch_notification_async_does_not_block(monkeypatch):
-    """A slow webhook must not block the runner — verify the helper
+    """A slow webhook must not block the runner, verify the helper
     returns synchronously while the send is still in flight."""
     import time
     from server.server import _dispatch_notification_async, _pending_notification_tasks

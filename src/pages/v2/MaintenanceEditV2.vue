@@ -273,7 +273,7 @@
                         </label>
 
                         <p v-if="form.strategy === 'manual'" class="block-empty">
-                            Manual windows have no schedule — toggle them on or off from the list whenever an ad-hoc maintenance starts.
+                            Manual windows have no schedule. Toggle them on or off from the list whenever an ad-hoc maintenance starts.
                         </p>
                     </div>
                 </section>
@@ -316,7 +316,7 @@
                                     </option>
                                 </select>
                             </div>
-                            <span class="field-help">heartbeats from these monitors are tagged "under maintenance" while the window is active — alerts are suppressed.</span>
+                            <span class="field-help">heartbeats from these monitors are tagged "under maintenance" while the window is active, and alerts are suppressed.</span>
                         </template>
                     </div>
                 </section>
@@ -570,7 +570,7 @@ export default {
         },
         cronHelp() {
             if (!this.form.cron) {
-                return "minute hour day month weekday — e.g. \"30 3 * * *\" runs at 03:30 every day.";
+                return "minute hour day month weekday, e.g. \"30 3 * * *\" runs at 03:30 every day.";
             }
             try {
                 return cronstrue.toString(this.form.cron);

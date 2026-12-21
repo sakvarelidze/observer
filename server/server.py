@@ -47,7 +47,7 @@ RUNNER_TICK_SECONDS = int(
     os.getenv("RUNNER_TICK_SECONDS", os.getenv("MONITOR_RUNNER_INTERVAL", "5"))
 )
 
-# Heartbeat retention prune cadence. Hourly is plenty — nothing about the
+# Heartbeat retention prune cadence. Hourly is plenty, nothing about the
 # database becomes urgent over a single hour, and the user-configured
 # `keepDataPeriodDays` is in days.
 HEARTBEAT_PRUNE_INTERVAL_SECONDS = int(
@@ -69,7 +69,7 @@ def _dispatch_notification_async(
 ) -> None:
     """Fire-and-forget a single notification send.
 
-    Decouples webhook latency from the monitor runner's tick — a slow
+    Decouples webhook latency from the monitor runner's tick, a slow
     Slack/Discord/Telegram receiver no longer delays the next probe.
     Exceptions are caught and logged inside the task so the runner keeps
     going regardless.
@@ -174,12 +174,12 @@ async def _is_monitor_in_active_maintenance(session, monitor_id: int) -> bool:
 
     Used by monitor_runner to suppress up/down and slow-response notifications
     while a planned maintenance is in effect. TLS expiry alerts are NOT
-    suppressed — they aren't about service availability and the user still
+    suppressed, they aren't about service availability and the user still
     needs to renew.
 
     Strategies fully evaluated: ``single`` (the standard "from X to Y" window).
     Strategies not yet evaluated: ``cron``, ``recurring-interval``,
-    ``recurring-weekday``, ``recurring-day-of-month`` — these require cron
+    ``recurring-weekday``, ``recurring-day-of-month``, these require cron
     parsing and per-tz recurrence math that we haven't wired up. They return
     False (no suppression) rather than risk silently muting real outages.
     """
@@ -243,14 +243,14 @@ async def _load_last_heartbeats(session, monitor_ids):
     """Return {monitor_id: latest Heartbeat} for the given monitor IDs.
 
     Replaces an N+1 loop (one SELECT per monitor) with a single greatest-
-    time-per-group query — the inner aggregate computes max(time) per
+    time-per-group query, the inner aggregate computes max(time) per
     monitor, and the outer SELECT pulls the matching Heartbeat row. The
     `ix_heartbeats_monitor_time` composite index covers both the
     aggregate and the join. With a 50-monitor fleet this drops the
     per-tick warmup from 50 round-trips to 1.
 
     Monitors with no heartbeats simply don't appear in the result;
-    callers should treat a missing key as "no prior heartbeat" — the
+    callers should treat a missing key as "no prior heartbeat", the
     same shape the old per-monitor SELECT returned via .first() = None.
     """
     if not monitor_ids:
@@ -278,7 +278,7 @@ async def _load_last_heartbeats(session, monitor_ids):
     rows = res.scalars().all()
 
     # Tie-break: if two heartbeats share an exact-microsecond time (rare
-    # but possible on fast probes), keep the one with the highest id —
+    # but possible on fast probes), keep the one with the highest id;
     # that's the most recent insert.
     out = {}
     for hb in rows:
@@ -313,7 +313,7 @@ async def _prune_old_heartbeats() -> int:
                 except (TypeError, ValueError):
                     days = DEFAULT_HEARTBEAT_RETENTION_DAYS
 
-        # Sanity guard — refuse to wipe everything on a bad value.
+        # Sanity guard, refuse to wipe everything on a bad value.
         if days < 1:
             return 0
 
@@ -406,12 +406,12 @@ class ConditionalProxyHeadersMiddleware:
 def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        # Forward-references to functions defined later in create_app —
+        # Forward-references to functions defined later in create_app:
         # Python resolves them at call time, by which point the closure
         # bindings exist. monitor_runner self-schedules via @repeat_every,
         # so awaiting it once kicks off the background loop.
         await init_database()
-        # Skip the rest of startup if we're on the bootstrap DB — there's
+        # Skip the rest of startup if we're on the bootstrap DB, there's
         # no real schema to read from yet, and the runner / pruner would
         # just churn against the throwaway SQLite. They get spun up after
         # the wizard swaps in the real DB (see /api/setup-database).
@@ -433,7 +433,7 @@ def create_app() -> FastAPI:
     app.state.cloudflared = CloudflaredManager()
     app.state.needs_db_setup = False
     # Expose for the setup-database endpoint to call after a successful
-    # save — flipping the flag and (re-)kicking the background workers.
+    # save, flipping the flag and (re-)kicking the background workers.
     app.state.start_background_workers = None
 
     async def init_database():
@@ -461,7 +461,7 @@ def create_app() -> FastAPI:
             else:
                 app.state.trust_proxy_enabled = False
 
-            # searchEngineIndex flag — drives the X-Robots-Tag: noindex
+            # searchEngineIndex flag, drives the X-Robots-Tag: noindex
             # header on served HTML. Absent → discouraged.
             res = await session.execute(
                 select(models.Setting).where(
@@ -617,7 +617,7 @@ def create_app() -> FastAPI:
         """When search-engine indexing is discouraged, tag every served HTML
         document with `X-Robots-Tag: noindex`. The dashboard and the public
         status pages are the same client-rendered SPA shell, so a response
-        header is the reliable signal — crawlers honor it without having to
+        header is the reliable signal, crawlers honor it without having to
         execute the SPA, unlike a client-injected <meta> tag."""
         response = await call_next(request)
         if not getattr(request.app.state, "search_engine_index_enabled", False):
@@ -701,14 +701,14 @@ def create_app() -> FastAPI:
             results: list[tuple[models.Monitor, models.Heartbeat]] = []
 
             # Single greatest-time-per-group query instead of one per
-            # monitor — see _load_last_heartbeats for details.
+            # monitor, see _load_last_heartbeats for details.
             last_map = await _load_last_heartbeats(
                 session, [m.id for m in monitors]
             )
 
             for m in monitors:
                 # Passive monitors (push) deliver their own heartbeats via
-                # the /push endpoint — actively probing them here would
+                # the /push endpoint, actively probing them here would
                 # fall through to the HTTPMonitor default and clobber the
                 # pushed status with a spurious HTTP result every tick.
                 if not is_actively_probed(m.type):
@@ -860,7 +860,7 @@ def create_app() -> FastAPI:
     async def heartbeat_pruner() -> None:
         """Drop heartbeats older than the user-configured retention window.
 
-        Without this, the SQLite database grows unbounded — a 30-second
+        Without this, the SQLite database grows unbounded, a 30-second
         monitor accumulates ~1M rows/year. The frontend `Monitor History`
         settings page writes `keepDataPeriodDays`; we honor that here.
         """

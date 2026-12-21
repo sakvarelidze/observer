@@ -143,7 +143,7 @@ export default {
             this.draft.fields = {};
         },
         onEsc() {
-            // Mirror the cancel button — same disabled-while-saving check.
+            // Mirror the cancel button, same disabled-while-saving check.
             if (this.saving) {
                 return;
             }

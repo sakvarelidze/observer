@@ -4,7 +4,7 @@ import urllib.error
 import urllib.request
 
 port = os.environ.get('PORT', '3001')
-# `/` 404s on the backend (nginx owns the SPA path, not FastAPI) — but a
+# `/` 404s on the backend (nginx owns the SPA path, not FastAPI), but a
 # 404 still proves the HTTP server is listening and routing, which is
 # all this liveness probe needs to gate the frontend. We accept any
 # response with status < 500 as "alive"; only a 5xx or a connection

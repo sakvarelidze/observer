@@ -304,7 +304,7 @@ export default {
             } else {
                 pills.push({
                     key: "ping",
-                    value: "—",
+                    value: "-",
                     label: "current",
                 });
             }
@@ -312,7 +312,7 @@ export default {
             const avg = this.$root.avgPingList?.[m.id];
             pills.push({
                 key: "avgPing",
-                value: avg != null ? `${Math.round(avg)}ms` : "—",
+                value: avg != null ? `${Math.round(avg)}ms` : "-",
                 label: "avg 24h",
             });
 
@@ -437,7 +437,7 @@ export default {
         humanizeStatusMessage,
         formatUptime(value) {
             if (value == null) {
-                return "—";
+                return "-";
             }
             return `${Number(value).toFixed(2)}%`;
         },
@@ -643,7 +643,7 @@ export default {
 .v2-details {
     @include v2-surface-tokens;
     @include v2-shell-base;
-    // Soft background tint (0.18 alpha) — different role from the bold
+    // Soft background tint (0.18 alpha), different role from the bold
     // glow used on dot pulses, so we override the mixin default.
     @include v2-status-tokens(0.18);
 
@@ -1092,7 +1092,7 @@ export default {
 }
 
 /*
- * Staged entrance — the detail view blooms out of the dashboard tile click.
+ * Staged entrance, the detail view blooms out of the dashboard tile click.
  * Total wall-clock under ~700ms; per-element animations stay short so the
  * page is interactive almost immediately while the cascade is still
  * finishing. Keyframes are imported from _base.scss.

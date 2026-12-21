@@ -7,7 +7,7 @@
 // pulse keyframes, and you're 80% of the way there visually.
 
 // -----------------------------------------------------------------
-// Easing — every v2 motion uses this curve. Snappy out, soft in.
+// Easing, every v2 motion uses this curve. Snappy out, soft in.
 // -----------------------------------------------------------------
 $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -17,7 +17,7 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 // -----------------------------------------------------------------
 // The surface/text/accent tokens are now defined globally on :root (see
 // app.scss) so a single [data-theme] on <html> switches the whole app.
-// They must NOT be re-declared on each component root here — doing so
+// They must NOT be re-declared on each component root here, doing so
 // would override the global theme for that subtree and pin it to dark.
 // Only the non-themed motion token remains.
 @mixin v2-surface-tokens {
@@ -64,7 +64,7 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 // -----------------------------------------------------------------
-// Shell base — typography + min-height. Apply to the page root.
+// Shell base, typography + min-height. Apply to the page root.
 // -----------------------------------------------------------------
 @mixin v2-shell-base {
     min-height: 100vh;

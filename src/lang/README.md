@@ -15,7 +15,7 @@ value is the translation.
 
 ## Updating an existing language
 
-Edit the `<locale>.json` file directly. Keep keys identical to `en.json` — any
+Edit the `<locale>.json` file directly. Keep keys identical to `en.json`: any
 key present in `en.json` but missing from the locale falls back to English at
 runtime.
 

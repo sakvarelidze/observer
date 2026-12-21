@@ -43,7 +43,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 router = APIRouter(prefix="/api")
 
 # Secret key for signing JWT tokens. The previous default of "change-me"
-# was a hard-coded leak — anyone running the project without setting the
+# was a hard-coded leak, anyone running the project without setting the
 # env var shipped with a publicly-known signing secret, which lets a
 # third party forge admin tokens. Now: env var if set; otherwise a
 # fresh per-process random secret. The latter invalidates all sessions
@@ -55,7 +55,7 @@ if _jwt_secret_from_env:
 else:
     JWT_SECRET = secrets.token_urlsafe(64)
     logger.warning(
-        "JWT_SECRET env var not set — using a random per-process secret. "
+        "JWT_SECRET env var not set, using a random per-process secret. "
         "Sessions will be invalidated on every restart. "
         "Set JWT_SECRET to a strong random value (e.g. `openssl rand -base64 48`) "
         "to make sessions persistent across restarts."
@@ -66,7 +66,7 @@ JWT_ALGORITHM = "HS256"
 # In-process per-IP login rate-limiter. Counts only failed attempts in
 # a rolling window. Resets on a successful login. CPython dict ops are
 # atomic between awaits, so no lock is needed for single-process FastAPI.
-# This DOES NOT share state across multiple worker processes — that's
+# This DOES NOT share state across multiple worker processes, that's
 # fine for the typical single-uvicorn deploy; if you fronted this with
 # gunicorn -w N or scaled horizontally you'd want Redis here.
 _LOGIN_WINDOW_SECONDS = 60
@@ -658,10 +658,10 @@ async def login(
                 # write access could null out two_fa_secret to bypass
                 # the second factor entirely. Refuse the login instead
                 # and log loud so the operator notices the misconfig.
-                # Don't count this against the rate limit — it's our
+                # Don't count this against the rate limit, it's our
                 # bug, not their attack.
                 logger.error(
-                    "User %s has 2FA enabled but no two_fa_secret stored — "
+                    "User %s has 2FA enabled but no two_fa_secret stored, "
                     "denying login. Reset 2FA for this user from the admin UI.",
                     user.username,
                 )
@@ -1172,7 +1172,7 @@ async def _run_single_check(monitor_id: int):
         m = res.scalar_one_or_none()
         if not m:
             return
-        # Passive monitors (push) are never actively probed — their first
+        # Passive monitors (push) are never actively probed, their first
         # real heartbeat arrives when the external caller posts to /push.
         # Probing here would fall through to the HTTPMonitor default and
         # bury the freshly-created "Pending" placeholder under a bogus
@@ -1611,7 +1611,7 @@ async def get_heartbeats_count(
 _PING_STATS_PERIODS = {
     # period code → (n_buckets, bucket_seconds, span_seconds)
     # Bucket sizes tuned so that monitors at typical 30s-60s probe
-    # intervals get a smooth-looking line — old hourly-on-24h was too
+    # intervals get a smooth-looking line, old hourly-on-24h was too
     # coarse: a 30-min-old monitor's 60 probes all collapsed into a
     # single bucket, and the chart rendered as one isolated point per
     # series rather than a trend line.
@@ -1706,7 +1706,7 @@ async def monitor_incidents(
 
     Walks the heartbeat stream in order. A run of DOWN probes opens an
     incident; the first UP probe after that closes it. Pending and
-    maintenance probes are ignored — they neither open nor close an
+    maintenance probes are ignored, they neither open nor close an
     incident, so a heartbeat sequence like UP DOWN PENDING DOWN UP
     produces a single incident, not two.
 
@@ -1739,7 +1739,7 @@ async def monitor_incidents(
 
     for row in rows:
         if row.status not in (0, 1):
-            # Pending / maintenance — neither open nor close an incident.
+            # Pending / maintenance, neither open nor close an incident.
             continue
         if row.status == 0:
             if open_run is None:
@@ -1824,7 +1824,7 @@ async def uptime_daily(
     # Count up + total per day index, where day_index 0 = cutoff day.
     # Only probes with a definitive up/down outcome (status 0 or 1)
     # contribute to the uptime percentage. Pending (2) and maintenance
-    # (3) are *transient* states — counting them as "down" would make
+    # (3) are *transient* states, counting them as "down" would make
     # a healthy monitor whose latest probe happens to be in-flight read
     # as 50% uptime, which is the bug the user reported.
     up_counts = [0] * days
@@ -2397,7 +2397,7 @@ _DB_PORT_DEFAULTS = {
 
 
 class DatabaseSetupRequest(BaseModel):
-    """Wizard payload — engine type plus the connection details that
+    """Wizard payload, engine type plus the connection details that
     engine needs."""
 
     type: str  # "sqlite" | "postgres" | "mysql"
@@ -2406,7 +2406,7 @@ class DatabaseSetupRequest(BaseModel):
     database: Optional[str] = None
     username: Optional[str] = None
     password: Optional[str] = None
-    path: Optional[str] = None  # SQLite-only — file path
+    path: Optional[str] = None  # SQLite-only, file path
 
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
@@ -2502,7 +2502,7 @@ async def setup_database(payload: DatabaseSetupRequest, request: Request):
     await init_db(database_url=url)
     request.app.state.needs_db_setup = False
 
-    # Tear down the throwaway bootstrap DB — its only job was to keep
+    # Tear down the throwaway bootstrap DB, its only job was to keep
     # the server alive long enough to serve this wizard.
     try:
         (_Path("data") / "_bootstrap.db").unlink(missing_ok=True)
@@ -2785,7 +2785,7 @@ async def list_events(
     """Recent monitor events, newest first.
 
     Backed by `Heartbeat WHERE important=True` rather than the anaemic
-    `ImportantHeartbeat` table — that table only stores `(id, monitor_id,
+    `ImportantHeartbeat` table, that table only stores `(id, monitor_id,
     message)`, but the in-app feed needs the timestamp and status as well.
 
     Joins the monitor row so the client can render `<monitor name>` without
@@ -3223,7 +3223,7 @@ async def get_status_page_heartbeat(
 
     # The authenticated dashboard needs every monitor with full detail. An
     # anonymous public-status-page view must only ever see the monitors that
-    # page publishes, and must NOT receive raw probe messages — `msg` can
+    # page publishes, and must NOT receive raw probe messages, `msg` can
     # carry internal URLs/IPs and backend error strings. The auth check
     # below selects which behavior applies.
     authed = await _request_is_authenticated(request, session)
@@ -3278,12 +3278,12 @@ async def get_status_page_heartbeat(
                     for hb in mbeats
                 ]
 
-    # Calculate uptime using SQL aggregates — one query per period.
+    # Calculate uptime using SQL aggregates, one query per period.
     # This avoids loading every historical heartbeat into Python memory.
     #
     # Only `up` (status=1) and `down` (status=0) beats represent a known
     # availability state. `pending` (2) and `maintenance` (3) beats are
-    # transitional / expected and are excluded from the denominator —
+    # transitional / expected and are excluded from the denominator;
     # otherwise a brand-new monitor whose first beat is `pending` would
     # forever sit at 99.x% (the pending sample stays in the 24h window
     # for a day) and a planned maintenance window would drag the score
@@ -3291,7 +3291,7 @@ async def get_status_page_heartbeat(
     #
     # Only the requested windows are computed. The authenticated dashboard
     # renders just the 24h figure, so it asks for `uptime_windows=24` and
-    # we skip the far more expensive 30d / 1y full-window scans — those are
+    # we skip the far more expensive 30d / 1y full-window scans, those are
     # fetched per-monitor by the detail page (their only consumer) instead
     # of being recomputed for every monitor on every 10s poll. Public
     # status pages keep requesting all three via the default.

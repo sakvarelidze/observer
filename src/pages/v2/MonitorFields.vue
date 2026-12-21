@@ -77,12 +77,12 @@
                     <span>{{ copied ? "copied" : "copy" }}</span>
                 </button>
             </div>
-            <p class="push-help">your application sends GET requests to this URL on its own schedule. interval below is the expected period — we mark the monitor down if no push arrives in time.</p>
+            <p class="push-help">your application sends GET requests to this URL on its own schedule. interval below is the expected period. we mark the monitor down if no push arrives in time.</p>
         </div>
 
-        <!-- Push info (create only — token doesn't exist yet) -->
+        <!-- Push info (create only, token doesn't exist yet) -->
         <div v-if="mode === 'create' && form.type === 'push'" class="push-info">
-            <p class="push-info-line">push monitors receive heartbeats from your application — no probe is sent.</p>
+            <p class="push-info-line">push monitors receive heartbeats from your application. no probe is sent.</p>
             <p class="push-info-line">we'll generate the push URL after creation.</p>
         </div>
 
@@ -236,7 +236,7 @@
                 <span class="section-divider-label">TLS</span>
             </div>
 
-            <!-- Full 3-way mode (edit) — supports presented_ca pinning -->
+            <!-- Full 3-way mode (edit), supports presented_ca pinning -->
             <div v-if="tlsMode === 'full'" class="field">
                 <span class="field-label">verification</span>
                 <div class="seg" role="radiogroup" aria-label="TLS verification mode">
@@ -297,19 +297,19 @@
                 </header>
                 <dl class="trust-grid">
                     <dt>subject</dt>
-                    <dd>{{ form.customCaSubject || "—" }}</dd>
+                    <dd>{{ form.customCaSubject || "-" }}</dd>
                     <dt>issuer</dt>
-                    <dd>{{ form.customCaIssuer || "—" }}</dd>
+                    <dd>{{ form.customCaIssuer || "-" }}</dd>
                     <dt>sha-256</dt>
                     <dd class="mono">{{ form.customCaSha256 }}</dd>
                 </dl>
             </div>
 
-            <!-- Simple 2-way toggle (create) — no pinning UI -->
+            <!-- Simple 2-way toggle (create), no pinning UI -->
             <div v-if="tlsMode === 'simple'" class="field row-toggle">
                 <div class="toggle-text">
                     <span class="field-label">ignore TLS errors</span>
-                    <span class="field-help">skip certificate verification — useful for self-signed dev environments, dangerous in prod.</span>
+                    <span class="field-help">skip certificate verification. useful for self-signed dev environments, dangerous in prod.</span>
                 </div>
                 <button
                     type="button"
@@ -369,7 +369,7 @@
             <span class="field-label">monitor group</span>
             <div class="select-with-action">
                 <select v-model.number="form.parent" class="input">
-                    <option :value="null">— no group —</option>
+                    <option :value="null">(no group)</option>
                     <option v-for="g in groupOptions" :key="g.id" :value="g.id">
                         {{ g.name }}
                     </option>
@@ -587,7 +587,7 @@
 
 <script>
 // MonitorFields intentionally mutates the parent's reactive `form` object
-// to keep the API ergonomic — Vue 3 reactivity propagates property
+// to keep the API ergonomic, Vue 3 reactivity propagates property
 // mutations on shared object references, so a v-model-per-field roundtrip
 // would be both noisier and slower. Disable the rule file-wide rather
 // than per-line.
@@ -700,7 +700,7 @@ export const NOTIF_PROVIDERS = [
 export default {
     name: "MonitorFields",
     props: {
-        // The form state. Mutated in place — the parent owns the object,
+        // The form state. Mutated in place, the parent owns the object,
         // we just write into its fields. Vue 3 reactivity propagates the
         // changes without needing a v-model emit per keystroke.
         form: {

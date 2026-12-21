@@ -70,7 +70,7 @@ export default {
     emits: [ "cancel", "confirm" ],
     data() {
         return {
-            // Element to return focus to once the dialog closes — captured
+            // Element to return focus to once the dialog closes, captured
             // at the moment of opening so it survives reactive re-renders.
             previouslyFocused: null,
         };

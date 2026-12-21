@@ -5,7 +5,7 @@ from typing import Dict, List, Optional
 UP_VERB = "came back UP"
 
 # Status glyph per event. Peer status-tools (Uptime Kuma, Better Stack,
-# Pingdom) all prefix alerts with a coloured marker — it's how the alert
+# Pingdom) all prefix alerts with a coloured marker, it's how the alert
 # is scannable in a busy chat. Single-codepoint emoji that render
 # consistently across Telegram / Slack / Discord / iOS / Android.
 STATUS_GLYPH = {
@@ -103,13 +103,13 @@ def build_status_message(
 
         title          str   "BPN went DOWN" (no glyph)
         glyph          str   "🔴"  (status emoji, "" for unknown event)
-        text           str   plain multi-line — fine for any channel
+        text           str   plain multi-line, fine for any channel
         html           str   Telegram-flavoured HTML (b/i/code/a)
-        color_hex      str   "#E81123" — Slack/Discord/Teams accent color
+        color_hex      str   "#E81123", Slack/Discord/Teams accent color
         monitor_name   str   "BPN"
-        type_label     str   "HTTP" — empty if monitor type isn't set
-        url            str   "https://www.bpn.ge/" — empty if not http-ish
-        error_msg      str   "Connection refused (504)" — empty when ok/test
+        type_label     str   "HTTP", empty if monitor type isn't set
+        url            str   "https://www.bpn.ge/", empty if not http-ish
+        error_msg      str   "Connection refused (504)", empty when ok/test
         response_ms    int?  None when heartbeat has no ping
         event          str   echoes the input event
     """
@@ -154,7 +154,7 @@ def build_status_message(
     body: List[str] = []
     if event == "test":
         body.append(
-            "This is a sample notification — real alerts will include the "
+            "This is a sample notification, real alerts will include the "
             "monitor name, type, response details, and any error message."
         )
     else:

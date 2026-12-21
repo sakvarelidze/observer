@@ -19,7 +19,7 @@ def _build_section(fmt: Dict) -> Dict[str, Any]:
 
     if fmt["event"] == "test":
         section["text"] = (
-            "This is a sample notification — real alerts will include the "
+            "This is a sample notification, real alerts will include the "
             "monitor name, type, response details, and any error message."
         )
         return section
@@ -31,7 +31,7 @@ def _build_section(fmt: Dict) -> Dict[str, Any]:
 
     facts: List[Dict[str, str]] = []
     if fmt["type_label"] and fmt["url"]:
-        # Subtitle already shows the URL — keep type as a fact for scannability.
+        # Subtitle already shows the URL, keep type as a fact for scannability.
         facts.append({"name": "Type", "value": fmt["type_label"]})
     if fmt["response_ms"] is not None:
         facts.append({"name": "Response", "value": f"{fmt['response_ms']}ms"})

@@ -23,7 +23,7 @@ def _build_blocks(fmt: Dict) -> List[Dict[str, Any]]:
             "text": {
                 "type": "mrkdwn",
                 "text": (
-                    "_This is a sample notification — real alerts will include "
+                    "_This is a sample notification, real alerts will include "
                     "the monitor name, type, response details, and any error "
                     "message._"
                 ),

@@ -81,21 +81,21 @@ export default {
         },
         pingText() {
             if (!this.lastBeat || this.lastBeat.ping == null) {
-                return "—";
+                return "-";
             }
             return `${Math.round(this.lastBeat.ping)} ms`;
         },
         uptime24() {
             const u = this.$root.uptimeList?.[`${this.monitor.id}_24`];
             if (u == null) {
-                return "—";
+                return "-";
             }
             return `${u.toFixed(2)}%`;
         },
         certWarning() {
             // Only surface the cert chip when the most recent probe reported
             // a TLS cert age AND the monitor is within (or past) its own
-            // per-monitor expiry threshold. Quiet otherwise — the dashboard
+            // per-monitor expiry threshold. Quiet otherwise, the dashboard
             // is for alerts, not background telemetry.
             const days = this.lastBeat?.cert_expire;
             if (days == null) {
@@ -125,7 +125,7 @@ export default {
                 return "paused";
             }
             if (!this.lastBeat) {
-                return "—";
+                return "-";
             }
             const lastUnix = dayjs.utc(this.lastBeat.time).valueOf() / 1000;
             const interval = Math.max(this.monitor.interval || 60, 1);

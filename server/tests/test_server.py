@@ -167,7 +167,7 @@ def test_login_rate_limit_after_repeated_failures(anon_client):
     from server.routers import api as api_module
 
     anon_client.post("/api/setup", json={"username": "admin", "password": "admin"})
-    # Reset between tests — the limiter is module-global state.
+    # Reset between tests, the limiter is module-global state.
     api_module._login_failures.clear()
 
     # The TestClient uses the same client IP for every request, so all
@@ -206,7 +206,7 @@ def test_login_rate_limit_clears_on_success(anon_client):
     )
     assert res.status_code == 200
 
-    # Counter should now be empty — verified by reaching past the previous
+    # Counter should now be empty, verified by reaching past the previous
     # 3-attempt count without tripping the limit.
     for _ in range(api_module._LOGIN_MAX_FAILURES - 1):
         anon_client.post(
@@ -250,7 +250,7 @@ def test_login_username_enumeration_timing_uniform(anon_client):
     # faster, so this ratio is the regression guard.
     ratio = max(existing, nonexistent) / max(min(existing, nonexistent), 1e-6)
     assert ratio < 5, (
-        f"username enumeration via timing — existing={existing:.3f}s, "
+        f"username enumeration via timing, existing={existing:.3f}s, "
         f"nonexistent={nonexistent:.3f}s, ratio={ratio:.2f}"
     )
 
@@ -359,7 +359,7 @@ def test_login_2fa_fails_closed_when_secret_missing(tmp_path):
     with TestClient(app) as client:
         client.post("/api/setup", json={"username": "admin", "password": "admin"})
 
-        # Manually flip 2FA on with no secret — simulates DB tampering.
+        # Manually flip 2FA on with no secret, simulates DB tampering.
         async def corrupt():
             from server.db import database, models
             from sqlalchemy import select
@@ -670,7 +670,7 @@ def test_push_and_heartbeat(client):
     client.post("/api/status-page", json={"title": "Main", "slug": "default"})
 
     # Initial fetch should return the single placeholder heartbeat with a
-    # pending status. Push monitors are passive — the create-time probe
+    # pending status. Push monitors are passive, the create-time probe
     # (_run_single_check) must skip them; otherwise it falls through to the
     # HTTPMonitor default and races a bogus "HTTP 200" beat in here.
     res = client.get("/api/status-page/heartbeat/default")
@@ -1004,7 +1004,7 @@ def test_status_page_heartbeat_anonymous_is_scoped_and_redacted(client, anon_cli
 def test_get_monitors_strips_secrets(client):
     """Security regression: the bulk monitor list must not return
     write-capable secrets (basic-auth password, push token, custom
-    headers) — it is reachable by read-scoped API keys. The single-monitor
+    headers), it is reachable by read-scoped API keys. The single-monitor
     endpoint used by the editor still returns them."""
     client.post(
         "/api/monitors",
@@ -1035,7 +1035,7 @@ def test_get_monitors_strips_secrets(client):
 def test_setup_database_test_requires_auth_when_configured(client):
     """Security regression: once a database is configured, the
     connection-test endpoint (which dials an arbitrary host) must require
-    authentication — it is unauthenticated only during first-run bootstrap."""
+    authentication, it is unauthenticated only during first-run bootstrap."""
     client.headers.pop("Authorization", None)
     res = client.post(
         "/api/setup-database/test",
@@ -1573,7 +1573,7 @@ def test_status_page_uptime_window_excludes_older_beats(client):
 
 def test_status_page_pending_excluded_from_uptime(client):
     """Pending (status=2) beats are transitional and don't count toward
-    uptime — neither numerator nor denominator. 1 up + 1 pending → 100%
+    uptime, neither numerator nor denominator. 1 up + 1 pending → 100%
     (the lone up beat establishes the monitor as healthy; the pending
     beat is "we don't know yet", not "down")."""
     from server.db import database, models
@@ -1658,7 +1658,7 @@ def test_status_page_new_monitor_pending_then_up_is_full_uptime(client):
 
 def test_status_page_maintenance_excluded_from_uptime(client):
     """Maintenance (status=3) beats represent expected, planned downtime
-    — they shouldn't drag the score down. 5 ups + 5 maintenance + 1
+   , they shouldn't drag the score down. 5 ups + 5 maintenance + 1
     down → 5/(5+1) = 83.33%, not 5/11 = 45.5%."""
     from server.db import database, models
 
@@ -1737,8 +1737,8 @@ def test_status_page_heartbeat_uptime_windows_param(client):
 
 
 def test_status_page_heartbeat_beats_false_returns_uptime_only(client):
-    """beats=false skips the heartbeat payload — the public page uses it to
-    load the slow 30d/1y windows in the background — while still returning
+    """beats=false skips the heartbeat payload, the public page uses it to
+    load the slow 30d/1y windows in the background, while still returning
     the requested uptime figures."""
     from server.db import database, models
 
@@ -2112,7 +2112,7 @@ def test_trust_proxy_middleware(tmp_path, monkeypatch):
 
     # If `dist/` exists (e.g. someone ran `npm run build` recently) the
     # `app.mount("/", StaticFiles(...))` line in create_app shadows
-    # every route registered after it — including the /whoami probe
+    # every route registered after it, including the /whoami probe
     # route this test relies on. Force the mount-skip branch by making
     # `dist/` look absent; the test isn't exercising static serving.
     real_exists = Path.exists

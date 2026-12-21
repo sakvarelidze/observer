@@ -1,6 +1,6 @@
 """Shields.io-style SVG uptime badges.
 
-Self-contained — no `badge-maker` dependency. Hand-rolling keeps the
+Self-contained, no `badge-maker` dependency. Hand-rolling keeps the
 backend Python-only and the SVG output cache-friendly. The widths use a
 6.5px/character approximation that matches Shields.io's defaults closely
 enough that badges sit comfortably next to other shields-style badges in
@@ -31,7 +31,7 @@ def _text_width(text: str) -> int:
     """Approximate the rendered width of `text` in DejaVu Sans 11px.
 
     Real width depends on font hinting and per-character advance, but the
-    Shields convention is a simple average — good enough for badges that
+    Shields convention is a simple average, good enough for badges that
     just need to look balanced. We bias narrow chars (i/l/.) and wide
     chars (W/M) so the box doesn't crop or float.
     """

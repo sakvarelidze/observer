@@ -18,7 +18,7 @@ def _build_embed(fmt: Dict) -> Dict[str, Any]:
 
     if fmt["event"] == "test":
         embed["description"] = (
-            "This is a sample notification — real alerts will include the "
+            "This is a sample notification, real alerts will include the "
             "monitor name, type, response details, and any error message."
         )
         return embed

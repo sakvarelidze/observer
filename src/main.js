@@ -140,7 +140,7 @@ const app = createApp({
             isFrontendBackendVersionMatched: true,
             remember: localStorage.remember !== "0",
             heartbeatRefreshTimer: null,
-            // 10s instead of the historical 30s — typical monitor probe
+            // 10s instead of the historical 30s, typical monitor probe
             // intervals are ≤30s, so a 30s poll could miss the freshly
             // completed probe by half a cycle. 10s tightens "probe ran"
             // → "dashboard reflects it" to under 10s without hammering
@@ -427,7 +427,7 @@ const app = createApp({
             // Merge rather than replace: the dashboard poll only carries the
             // 24h window, but the detail page populates 30d/1y keys for the
             // monitor being viewed. A blind replace would wipe those every
-            // 10s and make the detail-page pills flicker to "—".
+            // 10s and make the detail-page pills flicker to "-".
             this.uptimeList = {
                 ...this.uptimeList,
                 ...(data.uptimeList || {}),

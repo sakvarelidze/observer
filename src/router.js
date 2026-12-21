@@ -29,7 +29,7 @@ const MaintenanceList = () => import("./pages/v2/MaintenanceListV2.vue");
 const MaintenanceEdit = () => import("./pages/v2/MaintenanceEditV2.vue");
 const EventsFeed = () => import("./pages/v2/EventsFeedV2.vue");
 
-// Admin routes are gated by router.beforeEach below — every entry
+// Admin routes are gated by router.beforeEach below, every entry
 // here is marked with meta.requiresAuth so the guard can match them
 // without enumerating paths. Public routes (login, setup, status pages)
 // omit the meta so they remain reachable without a token.
@@ -202,7 +202,7 @@ const routes = [
         redirect: "/dashboard",
     },
     {
-        // v2 doesn't have a separate Proxies page — bounce to settings home.
+        // v2 doesn't have a separate Proxies page, bounce to settings home.
         path: "/settings/proxies",
         redirect: "/settings",
     },
@@ -223,7 +223,7 @@ const routes = [
         redirect: to => `/maintenance/${to.params.id}/edit`,
     },
     {
-        // Catch-all for /maintenance/:id when no /edit suffix — bounce
+        // Catch-all for /maintenance/:id when no /edit suffix, bounce
         // to the edit form. Must be declared after /maintenance/new and
         // /maintenance/:id/edit so those still match.
         path: "/maintenance/:id",
@@ -256,7 +256,7 @@ export const router = createRouter({
 
 // Admin surfaces don't render through any layout that gates on
 // $root.loggedIn, so the guard runs here. Without it a logged-out
-// visitor lands on an empty wall — every reactive list is empty
+// visitor lands on an empty wall, every reactive list is empty
 // until login. Fall back to /login if there's no token, preserving
 // the requested path so we can return after sign-in.
 router.beforeEach((to) => {

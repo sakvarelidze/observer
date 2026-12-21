@@ -38,7 +38,7 @@
             <div class="unsupported-body">
                 <h2>this type isn't editable yet</h2>
                 <p>
-                    Editing monitors of type <strong>{{ monitor.type }}</strong> isn't wired up here yet — HTTP, port, ping, and push are covered today; the rest land as we go.
+                    Editing monitors of type <strong>{{ monitor.type }}</strong> isn't wired up here yet. HTTP, port, ping, and push are covered today; the rest land as we go.
                 </p>
                 <router-link :to="`/dashboard/${monitor.id}`" class="action">
                     ← back to monitor
@@ -112,7 +112,7 @@ const STATUS_WORD = {
     3: "maintenance",
 };
 
-// Same parsing rule as MonitorFields uses on input — we re-parse on
+// Same parsing rule as MonitorFields uses on input, we re-parse on
 // save because the form holds the raw textarea string, not the parsed
 // dict the backend expects.
 /**
@@ -352,7 +352,7 @@ export default {
             base.active = !!f.active;
             base.parent = f.parent || null;
             base.notificationIDList = [ ...f.notificationIDList ];
-            // Slow-response alert config — null threshold disables it.
+            // Slow-response alert config, null threshold disables it.
             base.slowResponseThresholdMs = f.slowResponseThresholdMs
                 && f.slowResponseThresholdMs > 0
                 ? f.slowResponseThresholdMs

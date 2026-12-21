@@ -507,7 +507,7 @@ export default {
                     }
                     const newSlug = data?.slug || this.form.slug.trim();
                     if (newSlug !== this.originalSlug) {
-                        // Slug changed — route to the new edit URL so the
+                        // Slug changed, route to the new edit URL so the
                         // browser bar reflects reality.
                         this.$router.replace(`/status-pages/${newSlug}/edit`);
                         this.originalSlug = newSlug;
