@@ -2392,6 +2392,33 @@ def test_edit_without_secrets_keeps_them(client):
     assert m2["pushToken"] == "tok123"
 
 
+def test_restored_monitor_types_round_trip(client):
+    client.post("/api/monitors", json={
+        "id": 1, "name": "mongo", "type": "mongodb", "url": "",
+        "database_connection_string": "mongodb://u:secret@db/x", "json_path": "ok", "expected_value": "1",
+    })
+    client.post("/api/monitors", json={
+        "id": 2, "name": "rabbit", "type": "rabbitmq", "url": "",
+        "rabbitmq_nodes": ["http://r1:15672", "http://r2:15672"], "rabbitmq_username": "guest", "rabbitmq_password": "pw",
+    })
+    client.post("/api/monitors", json={"id": 3, "name": "manual", "type": "manual", "url": "", "manual_status": 0})
+
+    listed = {m["id"]: m for m in client.get("/api/monitors").json()}
+    assert "database_connection_string" not in listed[1] and "rabbitmq_password" not in listed[2]
+    assert listed[1]["json_path"] == "ok" and listed[2]["rabbitmq_username"] == "guest"
+
+    # Edits that leave out credentials keep them; manual status can be flipped.
+    client.post("/api/monitor/1", json={"name": "mongo", "type": "mongodb", "url": "", "json_path": "ok"})
+    client.post("/api/monitor/2", json={"name": "rabbit", "type": "rabbitmq", "url": "", "rabbitmq_nodes": ["http://r1:15672"]})
+    client.post("/api/monitor/3", json={"name": "manual", "type": "manual", "url": "", "manual_status": 1})
+    m1 = client.get("/api/monitor/1").json()["monitor"]
+    m2 = client.get("/api/monitor/2").json()["monitor"]
+    m3 = client.get("/api/monitor/3").json()["monitor"]
+    assert m1["database_connection_string"] == "mongodb://u:secret@db/x" and m1["expected_value"] is None
+    assert m2["rabbitmq_nodes"] == ["http://r1:15672"] and m2["rabbitmq_password"] == "pw"
+    assert m3["manual_status"] == 1
+
+
 def test_retries_hold_failures_as_pending():
     from types import SimpleNamespace as NS
     from server.server import _apply_retries, _status_event

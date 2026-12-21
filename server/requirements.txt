@@ -22,6 +22,9 @@ passlib[bcrypt]==1.7.4
 bcrypt>=4.0.1,<4.1
 ldap3
 dnspython
+pymongo
+puresnmp
+jmespath
 dnslib
 PyJWT
 cryptography

@@ -1,5 +1,7 @@
 import types
 import pytest
+
+from server.monitor_types.manual import Manual
 import httpx
 import asyncio
 import shutil
@@ -269,3 +271,12 @@ async def test_port_monitor_open_and_closed():
     await server.wait_closed()
     await Port().check(types.SimpleNamespace(hostname="127.0.0.1", port=port), hb)
     assert hb.status == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status,expected,msg", [(None, 2, "No status"), (1, 1, "Up"), (0, 0, "Down")])
+async def test_manual_monitor(status, expected, msg):
+    heartbeat = types.SimpleNamespace(status=None, msg=None)
+    await Manual().check(types.SimpleNamespace(manual_status=status), heartbeat)
+    assert heartbeat.status == expected
+    assert msg in heartbeat.msg

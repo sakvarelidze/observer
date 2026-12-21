@@ -103,8 +103,9 @@ import ConfirmV2 from "./ConfirmV2.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import MonitorFields from "./MonitorFields.vue";
+import { EXTRA_TYPES, typeFieldsValid, typeFormFields, typePayload } from "./monitor-type-fields.js";
 
-const SUPPORTED_TYPES = new Set([ "http", "port", "ping", "push" ]);
+const SUPPORTED_TYPES = new Set([ "http", "port", "ping", "push", ...EXTRA_TYPES ]);
 const STATUS_WORD = {
     1: "up",
     0: "down",
@@ -221,7 +222,7 @@ export default {
                 case "push":
                     return true;
                 default:
-                    return false;
+                    return typeFieldsValid(this.form);
             }
         },
         isDirty() {
@@ -277,6 +278,7 @@ export default {
                 customCaIssuer: null,
                 customCaSha256: null,
                 type: "http",
+                ...typeFormFields(),
             };
         },
         hydrateFromMonitor() {
@@ -336,6 +338,7 @@ export default {
                 customCaIssuer: m.customCaIssuer ?? m.custom_ca_issuer ?? null,
                 customCaSha256: m.customCaSha256 ?? m.custom_ca_sha256 ?? null,
                 type: m.type,
+                ...typeFormFields(m),
             };
             this.initialSnapshot = JSON.stringify(this.form);
             this.error = null;
@@ -385,6 +388,9 @@ export default {
             } else if (m.type === "ping") {
                 base.hostname = f.hostname.trim();
                 base.maxretries = f.maxretries;
+            } else if (m.type !== "push") {
+                base.maxretries = f.maxretries;
+                Object.assign(base, typePayload(f));
             }
             return base;
         },

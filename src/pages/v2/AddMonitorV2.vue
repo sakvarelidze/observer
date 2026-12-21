@@ -103,6 +103,7 @@
 import CommandPalette from "./CommandPalette.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import MonitorFields from "./MonitorFields.vue";
+import { typeFieldsValid, typeFormFields, typePayload } from "./monitor-type-fields.js";
 
 const TYPE_DEFS = [
     {
@@ -132,6 +133,34 @@ const TYPE_DEFS = [
         hint: "let your app push heartbeats",
         icon: "bullhorn",
         namePlaceholder: "cron job",
+    },
+    {
+        value: "mongodb",
+        label: "mongodb",
+        hint: "run a command, check the result",
+        icon: "database",
+        namePlaceholder: "orders database",
+    },
+    {
+        value: "rabbitmq",
+        label: "rabbitmq",
+        hint: "management API health check",
+        icon: "inbox",
+        namePlaceholder: "message broker",
+    },
+    {
+        value: "snmp",
+        label: "snmp",
+        hint: "read an OID from a device",
+        icon: "network-wired",
+        namePlaceholder: "core switch",
+    },
+    {
+        value: "manual",
+        label: "manual",
+        hint: "set the status by hand",
+        icon: "hand-pointer",
+        namePlaceholder: "office wifi",
     },
 ];
 
@@ -215,7 +244,7 @@ export default {
                 case "push":
                     return true;
                 default:
-                    return false;
+                    return typeFieldsValid(this.form);
             }
         },
     },
@@ -261,6 +290,7 @@ export default {
                 headersText: "",
                 parent: null,
                 tagIds: [],
+                ...typeFormFields(),
             };
         },
         tryHydrateFromClone() {
@@ -310,6 +340,7 @@ export default {
 
             this.form = {
                 ...this.emptyForm(),
+                ...typeFormFields(m),
                 type: m.type,
                 // Force a fresh name so the user can't accidentally save the
                 // clone under the source's exact title.
@@ -344,6 +375,9 @@ export default {
             this.error = null;
             if (type === "port" && !this.form.port) {
                 this.form.port = 443;
+            }
+            if (type === "snmp") {
+                this.form.port = 161;
             }
         },
         resetType() {
@@ -423,6 +457,9 @@ export default {
             } else if (f.type === "ping") {
                 base.hostname = f.hostname.trim();
                 base.maxretries = f.maxretries;
+            } else {
+                base.maxretries = f.maxretries;
+                Object.assign(base, typePayload(f));
             }
             return base;
         },

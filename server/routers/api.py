@@ -433,6 +433,23 @@ def _parse_bool(value) -> bool:
     return bool(value)
 
 
+# Settings of the mongodb / rabbitmq / snmp / manual types, copied 1:1.
+_TYPE_FIELDS = (
+    "database_connection_string",
+    "database_query",
+    "json_path",
+    "json_path_operator",
+    "expected_value",
+    "rabbitmq_username",
+    "rabbitmq_password",
+    "snmp_oid",
+    "snmp_community",
+    "manual_status",
+)
+# Credentials: hidden from the monitor list, kept on edit unless sent.
+_SECRET_TYPE_FIELDS = {"database_connection_string", "rabbitmq_password", "snmp_community"}
+
+
 class MonitorSchema(OrmBaseModel):
     id: Optional[int] = None
     name: str
@@ -488,6 +505,17 @@ class MonitorSchema(OrmBaseModel):
     slow_response_consecutive: Optional[int] = Field(
         3, alias="slowResponseConsecutive"
     )
+    database_connection_string: Optional[str] = None
+    database_query: Optional[str] = None
+    json_path: Optional[str] = None
+    json_path_operator: Optional[str] = None
+    expected_value: Optional[str] = None
+    rabbitmq_nodes: Optional[List[str]] = None
+    rabbitmq_username: Optional[str] = None
+    rabbitmq_password: Optional[str] = None
+    snmp_oid: Optional[str] = None
+    snmp_community: Optional[str] = None
+    manual_status: Optional[int] = None
 
     @model_validator(mode="after")
     def normalize_push_token(self):
@@ -1053,6 +1081,7 @@ async def get_monitors(session: AsyncSession = Depends(get_session)):
             "basic_auth_pass", "basicAuthPass",
             "push_token", "pushToken",
             "headers",
+            *_SECRET_TYPE_FIELDS,
         ):
             data.pop(secret, None)
         data["notificationIDList"] = notif_map.get(m.id, [])
@@ -1117,6 +1146,8 @@ async def add_monitor(m: MonitorSchema, session: AsyncSession = Depends(get_sess
         "packet_size": m.packet_size,
         "slow_response_threshold_ms": m.slow_response_threshold_ms,
         "slow_response_consecutive": m.slow_response_consecutive,
+        **{f: getattr(m, f) for f in _TYPE_FIELDS},
+        "rabbitmq_nodes_json": json.dumps(m.rabbitmq_nodes) if m.rabbitmq_nodes else None,
     }
     if m.id is not None:
         monitor_kwargs["id"] = m.id
@@ -1305,6 +1336,10 @@ async def edit_monitor(
     monitor.packet_size = m.packet_size
     monitor.slow_response_threshold_ms = m.slow_response_threshold_ms
     monitor.slow_response_consecutive = m.slow_response_consecutive
+    for f in _TYPE_FIELDS:
+        if f not in _SECRET_TYPE_FIELDS or f in sent:
+            setattr(monitor, f, getattr(m, f))
+    monitor.rabbitmq_nodes_json = json.dumps(m.rabbitmq_nodes) if m.rabbitmq_nodes else None
     if m.active is not None:
         monitor.active = m.active
     try:

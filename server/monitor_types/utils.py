@@ -1,11 +1,51 @@
 from __future__ import annotations
 
 import ssl
+import jmespath
 
 try:
     from server.db import models  # type: ignore
 except Exception:  # pragma: no cover
     models = None
+
+
+def evaluate_json_query(data: object, json_path: str | None, operator: str, expected_value: object) -> tuple[bool, object]:
+    """Evaluate *json_path* on *data* and compare with *expected_value* using
+    *operator*.
+    Returns a tuple ``(status, result)`` where ``status`` is ``True`` if the
+    comparison passes and ``result`` is the evaluated value.
+    """
+    result = jmespath.search(json_path, data) if json_path else data
+    if result is None:
+        raise ValueError("Empty or undefined response. Check query syntax and response structure")
+    if isinstance(result, (dict, list)):
+        raise ValueError(
+            "The post-JSON query evaluated response from the server is of type "
+            f"{type(result).__name__}, which cannot be directly compared to the expected value"
+        )
+    value = str(result)
+    expected = str(expected_value)
+    if operator in {">", ">=", "<", "<="}:
+        try:
+            value_f = float(value)
+            expected_f = float(expected)
+        except Exception:
+            raise ValueError("Numeric comparison requires numeric values")
+        compare = {
+            ">": value_f > expected_f,
+            ">=": value_f >= expected_f,
+            "<": value_f < expected_f,
+            "<=": value_f <= expected_f,
+        }[operator]
+    elif operator == "==":
+        compare = value == expected
+    elif operator == "!=":
+        compare = value != expected
+    elif operator == "contains":
+        compare = expected in value
+    else:
+        raise ValueError(f"Invalid condition {operator}")
+    return compare, result
 
 
 def exception_message(exc: Exception) -> str:

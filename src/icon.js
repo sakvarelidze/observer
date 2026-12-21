@@ -67,6 +67,10 @@ import {
     faGlobe,
     faPlug,
     faWifi,
+    faDatabase,
+    faInbox,
+    faNetworkWired,
+    faHandPointer,
 } from "@fortawesome/free-solid-svg-icons";
 
 library.add(
@@ -127,6 +131,10 @@ library.add(
     faGlobe,
     faPlug,
     faWifi,
+    faDatabase,
+    faInbox,
+    faNetworkWired,
+    faHandPointer,
 );
 
 export { FontAwesomeIcon };
