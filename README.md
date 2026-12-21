@@ -34,7 +34,7 @@ The frontend will be available at `http://localhost:3000`, the API at `http://lo
 
 **Monitoring**
 
-- HTTP(S), DNS, Ping (ICMP), SMTP, SNMP, MongoDB, RabbitMQ, Tailscale Ping, Push (heartbeat receiver), Manual, and Group monitors.
+- HTTP(S), TCP port, DNS, Ping (ICMP), SMTP, Tailscale Ping, Push (heartbeat receiver), and Group monitors.
 - Per-monitor probe intervals, retry counts, expected status codes, keyword/JSON-query body checks.
 - Cert expiry tracking for HTTPS monitors with configurable warning thresholds.
 - Tag-based grouping, monitor-level color and description.

@@ -38,9 +38,6 @@ class HTTPMonitor(MonitorType):
     """Simple HTTP GET monitor."""
 
     name = "http"
-    supports_conditions = True
-    condition_variables = []
-    
 
     def _is_status_accepted(self, status: int, accepted: list[str]) -> bool:
         """Return True if ``status`` is in ``accepted`` ranges."""

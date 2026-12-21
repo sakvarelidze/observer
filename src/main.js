@@ -13,7 +13,6 @@ import socketStub from "./mixins/socket-stub";
 import theme from "./mixins/theme";
 import lang from "./mixins/lang";
 import { router } from "./router";
-import { appName, UP, DOWN, PENDING, MAINTENANCE } from "./util.ts";
 import dayjs from "dayjs";
 import timezone from "./modules/dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
@@ -22,6 +21,10 @@ import { loadToastSettings } from "./util-frontend";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 dayjs.extend(relativeTime);
+
+const appName = "Observer";
+const DOWN = 0;
+const UP = 1;
 
 // Number of heartbeats to fetch for each monitor on the dashboard.
 // This should match the number of history slots shown in the UI so
@@ -880,17 +883,11 @@ app.component("FontAwesomeIcon", FontAwesomeIcon);
 
 app.mount("#app");
 
-// Register the service worker only in production builds. Vite's dev
-// server already does aggressive HMR, and a SW intercepting requests
-// during dev would fight it. Failure to register is non-fatal — the
-// app is fully usable without the SW; users just don't get the
-// install / offline-fallback / fast-second-open benefits.
-if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js").catch((err) => {
-            console.warn("Service worker registration failed", err);
-        });
-    });
+// Observer no longer ships a service worker; remove one left by older builds.
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations()
+        .then(regs => regs.forEach(reg => reg.unregister()))
+        .catch(() => {});
 }
 
 // Expose the vue instance for development

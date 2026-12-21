@@ -6,7 +6,6 @@ import shutil
 import platform
 
 from server.monitor_types import HTTPMonitor
-from server.monitor_types.manual import Manual
 
 class DummyResponse:
     def __init__(self, status_code=200):
@@ -116,15 +115,6 @@ async def test_http_monitor_ignore_tls(monkeypatch):
     monkeypatch.setattr(httpx, "AsyncClient", factory)
     await HTTPMonitor().check(monitor, heartbeat)
     assert dummy.verify is False
-
-@pytest.mark.asyncio
-async def test_manual_monitor_pending():
-    monitor = types.SimpleNamespace(manual_status=None)
-    heartbeat = types.SimpleNamespace(status=None, msg=None)
-    await Manual().check(monitor, heartbeat)
-    assert heartbeat.status == 2
-    assert "No status" in heartbeat.msg
-
 
 @pytest.mark.asyncio
 async def test_http_monitor_not_accepted(monkeypatch):

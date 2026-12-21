@@ -1,8 +1,7 @@
 module.exports = {
     ignorePatterns: [
         "test/*.js",
-        "server/modules/*",
-        "src/util.js"
+        "server/modules/*"
     ],
     root: true,
     env: {
