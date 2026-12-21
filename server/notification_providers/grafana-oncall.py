@@ -15,11 +15,14 @@ def _resolve(notification: Dict[str, Any], *keys: str, default: str = "") -> str
     return default
 
 
-def _alert_uid(monitor: Dict[str, Any]) -> str:
-    """Stable per-monitor identifier so OnCall auto-resolves on the next 'ok'."""
+def _alert_uid(monitor: Dict[str, Any], event: str) -> str:
+    """Stable per-monitor identifier so OnCall auto-resolves on the next 'ok'.
+    Certificate warnings get their own id so they never touch an outage."""
     mid = monitor.get("id")
     if mid is None:
         return "observer-test"
+    if event == "cert_expiry":
+        return f"observer-cert-{mid}"
     return f"observer-monitor-{mid}"
 
 
@@ -51,7 +54,7 @@ class GrafanaOncallProvider(NotificationProvider):
         state = "ok" if event in ("up", "resumed") else "alerting"
 
         payload: Dict[str, Any] = {
-            "alert_uid": _alert_uid(monitor or {}),
+            "alert_uid": _alert_uid(monitor or {}, event),
             "title": fmt["title"],
             "state": state,
             "message": fmt["error_msg"] or fmt["text"],

@@ -19,6 +19,7 @@ _SEVERITY_FOR_EVENT = {
     "paused": "info",
     "resumed": "info",
     "test": "info",
+    "cert_expiry": "warning",
 }
 
 
@@ -30,11 +31,14 @@ def _resolve(notification: Dict[str, Any], *keys: str, default: str = "") -> str
     return default
 
 
-def _dedup_key(monitor: Dict[str, Any]) -> str:
-    """Stable key per monitor so a later 'up' resolves the open incident."""
+def _dedup_key(monitor: Dict[str, Any], event: str) -> str:
+    """Stable key per monitor so a later 'up' resolves the open incident.
+    Certificate warnings get their own key so they never touch an outage."""
     mid = monitor.get("id")
     if mid is None:
         return "observer-test"
+    if event == "cert_expiry":
+        return f"observer-cert-{mid}"
     return f"observer-monitor-{mid}"
 
 
@@ -82,7 +86,7 @@ class PagerdutyProvider(NotificationProvider):
         payload: Dict[str, Any] = {
             "routing_key": integration_key,
             "event_action": action,
-            "dedup_key": _dedup_key(monitor or {}),
+            "dedup_key": _dedup_key(monitor or {}, event),
         }
         if action == "trigger":
             payload["payload"] = {

@@ -679,7 +679,13 @@ def test_push_and_heartbeat(client):
     beats = data["heartbeatList"].get("1")
     assert beats and len(beats) == 1 and beats[0]["status"] == 2
 
-    res = client.post("/api/push/abc", params={"status": "up", "msg": "OK", "ping": 42})
+    # External pushers send no auth header, and the UI documents GET.
+    auth = client.headers.pop("Authorization", None)
+    try:
+        res = client.get("/api/push/abc", params={"status": "up", "msg": "OK", "ping": 42})
+    finally:
+        if auth:
+            client.headers["Authorization"] = auth
     assert res.status_code == 200
     assert res.json()["ok"] is True
 
@@ -2383,3 +2389,58 @@ def test_edit_without_secrets_keeps_them(client):
     m2 = client.get("/api/monitor/2").json()["monitor"]
     assert m1["basic_auth_pass"] == "pw" and m1["headers"] == {"X-Key": "k"}
     assert m2["pushToken"] == "tok123"
+
+
+def test_retries_hold_failures_as_pending():
+    from types import SimpleNamespace as NS
+    from server.server import _apply_retries, _status_event
+
+    m = NS(maxretries=2)
+    up = NS(status=1, retries=0)
+    seen = []
+    last = up
+    for _ in range(4):
+        hb = NS(status=0, retries=0)
+        _apply_retries(m, last, hb)
+        seen.append((hb.status, _status_event(last, hb)))
+        last = hb
+    assert seen == [(2, None), (2, None), (0, "down"), (0, None)]
+
+    # Recovering while retrying is not a state change.
+    hb = NS(status=1, retries=0)
+    assert _status_event(NS(status=2, retries=1), hb) is None
+    # Without retries configured, one failure is DOWN.
+    hb = NS(status=0, retries=0)
+    _apply_retries(NS(maxretries=0), up, hb)
+    assert (hb.status, _status_event(up, hb)) == (0, "down")
+
+
+def test_maintenance_window_uses_its_time_zone():
+    import json as _json
+    from types import SimpleNamespace as NS
+    from server.server import _maintenance_window_contains
+
+    now = datetime.datetime(2026, 1, 1, 10, 30, tzinfo=datetime.timezone.utc)
+    window = {"active": True, "strategy": "single",
+              "dateRange": ["2026-01-01T14:00", "2026-01-01T15:00"]}
+    m = NS(data=_json.dumps({**window, "timezoneOption": "Asia/Tbilisi"}))
+    assert _maintenance_window_contains(m, now, "UTC") is True
+    m = NS(data=_json.dumps(window))
+    assert _maintenance_window_contains(m, now, "UTC") is False
+    assert _maintenance_window_contains(m, now, "Asia/Tbilisi") is True
+    m = NS(data=_json.dumps({**window, "dateRange": ["2026-01-01T10:00Z", "2026-01-01T11:00+00:00"]}))
+    assert _maintenance_window_contains(m, now, "UTC") is True
+
+
+def test_cert_expiry_alert_is_not_an_up_event():
+    from server.notifications.message_formatter import build_status_message
+    from server.notification_providers.pagerduty import _dedup_key
+
+    fmt = build_status_message(
+        event="cert_expiry",
+        monitor={"id": 3, "name": "Shop", "type": "http"},
+        heartbeat={"status": 1, "msg": "HTTP 200", "cert_expire": 5},
+    )
+    assert fmt["title"] == "Shop TLS certificate expires in 5 days"
+    assert "UP" not in fmt["text"]
+    assert _dedup_key({"id": 3}, "cert_expiry") != _dedup_key({"id": 3}, "down")

@@ -73,15 +73,6 @@ export function normalizeDeepBooleans(obj) {
         }
         return obj;
     }
-    if (typeof obj === "string") {
-        const lower = obj.toLowerCase();
-        if (lower === "true") {
-            return true;
-        }
-        if (lower === "false") {
-            return false;
-        }
-    }
     return obj;
 }
 

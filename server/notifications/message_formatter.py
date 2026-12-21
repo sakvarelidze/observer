@@ -15,6 +15,7 @@ STATUS_GLYPH = {
     "resumed": "▶",
     "test": "🔔",
     "slow": "🟡",
+    "cert_expiry": "🔒",
 }
 
 # Hex (with leading #) per event. Slack attachments / Discord embeds /
@@ -28,6 +29,7 @@ STATUS_COLOR_HEX = {
     "resumed": "#16C60C",
     "test": "#3B82F6",
     "slow": "#FFB900",
+    "cert_expiry": "#FFB900",
 }
 
 _TYPE_LABELS = {
@@ -87,7 +89,7 @@ def _extract_heartbeat(heartbeat: Optional[Dict]) -> Dict:
 
 def build_status_message(
     *,
-    event: str,                # "up" | "down" | "paused" | "resumed" | "test"
+    event: str,                # "up" | "down" | "paused" | "resumed" | "test" | "slow" | "cert_expiry"
     monitor: Dict,
     heartbeat: Optional[Dict] = None,
 ) -> Dict:
@@ -133,11 +135,19 @@ def build_status_message(
     elif event == "slow":
         glyph = STATUS_GLYPH["slow"]
         title = f"{name} responding slowly"
+    elif event == "cert_expiry":
+        glyph = STATUS_GLYPH["cert_expiry"]
+        days = (heartbeat or {}).get("cert_expire")
+        title = f"{name} TLS certificate expires in {days} days"
     else:
         glyph = ""
         title = name
 
-    hb = _extract_heartbeat(heartbeat) if event != "test" else {"error_msg": "", "response_ms": None}
+    hb = (
+        _extract_heartbeat(heartbeat)
+        if event not in ("test", "cert_expiry")
+        else {"error_msg": "", "response_ms": None}
+    )
     error_msg = hb["error_msg"]
     response_ms = hb["response_ms"]
 

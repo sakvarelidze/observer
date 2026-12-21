@@ -396,52 +396,6 @@ def _parse_bool(value) -> bool:
     return bool(value)
 
 
-async def _send_notifications_for_monitor(session, monitor, hb):
-    # per-monitor notifications
-    res = await session.execute(
-        select(models.Notification)
-        .join(
-            models.MonitorNotification,
-            models.Notification.id == models.MonitorNotification.notification_id,
-        )
-        .where(
-            models.MonitorNotification.monitor_id == monitor.id,
-            models.Notification.active == True,
-        )
-    )
-    notifications = list(res.scalars().unique().all())
-
-    # default notifications
-    res_def = await session.execute(
-        select(models.Notification).where(
-            models.Notification.is_default == True,
-            models.Notification.active == True,
-        )
-    )
-    defaults = [
-        n for n in res_def.scalars().all() if all(n.id != x.id for x in notifications)
-    ]
-    notifications.extend(defaults)
-
-    monitor_data = {
-        "id": monitor.id,
-        "name": monitor.name,
-        "url": monitor.url,
-        "hostname": monitor.hostname,
-        "port": monitor.port,
-        "type": monitor.type,
-    }
-    heartbeat_data = hb.to_json()
-    heartbeat_data["event"] = getattr(hb, "event", None)
-
-    for notif in notifications:
-        provider = get_provider(notif.type)
-        if not provider:
-            continue
-        cfg = coerce_config_to_dict(notif.config)
-        await provider.send(cfg, hb.msg, monitor_data, heartbeat_data)
-
-
 class MonitorSchema(OrmBaseModel):
     id: Optional[int] = None
     name: str
@@ -1432,41 +1386,8 @@ async def _dispatch_lifecycle_event(
     dispatcher to avoid a circular import (server.server imports this
     module at top level).
     """
-    from ..server import _dispatch_notification_async
+    from ..server import notify_monitor
 
-    res_notif = await session.execute(
-        select(models.Notification)
-        .join(
-            models.MonitorNotification,
-            models.Notification.id == models.MonitorNotification.notification_id,
-        )
-        .where(
-            models.MonitorNotification.monitor_id == monitor.id,
-            models.Notification.active == True,
-        )
-    )
-    notifications = list(res_notif.scalars().unique().all())
-    res_def = await session.execute(
-        select(models.Notification).where(
-            models.Notification.is_default == True,
-            models.Notification.active == True,
-        )
-    )
-    defs = res_def.scalars().all()
-    seen = {n.id for n in notifications}
-    notifications.extend([n for n in defs if n.id not in seen])
-
-    if not notifications:
-        return
-
-    monitor_data = {
-        "id": monitor.id,
-        "name": monitor.name,
-        "url": monitor.url,
-        "hostname": monitor.hostname,
-        "port": monitor.port,
-        "type": monitor.type,
-    }
     now_iso = dt_datetime.utcnow().isoformat()
     heartbeat_data = {
         "monitorID": monitor.id,
@@ -1479,8 +1400,7 @@ async def _dispatch_lifecycle_event(
         "retries": 0,
         "event": event,
     }
-    for notif in notifications:
-        _dispatch_notification_async(notif, message, monitor_data, heartbeat_data)
+    await notify_monitor(session, monitor, message, heartbeat_data)
 
 
 @router.post("/monitors/{monitor_id}/pause")
@@ -2027,7 +1947,7 @@ async def push_example(
     return {"code": code}
 
 
-@router.post("/push/{token}")
+@router.api_route("/push/{token}", methods=["GET", "POST"])
 async def push_heartbeat(
     token: str,
     status: str = "up",
@@ -2053,6 +1973,8 @@ async def push_heartbeat(
     )
 
     # Determine if status has changed since the last heartbeat
+    from ..server import _is_monitor_in_active_maintenance, notify_monitor
+
     res_prev = await session.execute(
         select(models.Heartbeat)
         .where(models.Heartbeat.monitor_id == monitor.id)
@@ -2067,8 +1989,12 @@ async def push_heartbeat(
 
     session.add(hb)
     await session.commit()
-    if hb.important:
-        await _send_notifications_for_monitor(session, monitor, hb)
+    if hb.important and not await _is_monitor_in_active_maintenance(
+        session, monitor.id
+    ):
+        heartbeat_data = hb.to_json()
+        heartbeat_data["event"] = hb.event
+        await notify_monitor(session, monitor, hb.msg, heartbeat_data)
     return {"ok": True}
 
 

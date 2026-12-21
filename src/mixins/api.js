@@ -153,11 +153,14 @@ export default {
             if (data && typeof data === "object") {
                 const converted = this.camelCaseKeys(data);
                 for (const key of Object.keys(converted)) {
-                    converted[key] = this.camelCaseKeysDeep(converted[key]);
+                    // Header names are user data; renaming them changes what the probe sends.
+                    if (key !== "headers") {
+                        converted[key] = this.camelCaseKeysDeep(converted[key]);
+                    }
                 }
-                return this.coerceBooleans(converted);
+                return converted;
             }
-            return this.coerceBooleans(data);
+            return data;
         },
 
         ensureTrustedCAConsistency(target) {
@@ -199,38 +202,6 @@ export default {
 
             sync(target);
             return target;
-        },
-
-        /**
-         * Convert boolean-like string values into real booleans.
-         * Numeric values are left untouched so IDs are not affected.
-         * @param {any} value Any value to convert
-         * @returns {any} Converted value
-         */
-        coerceBooleans(value) {
-            if (Array.isArray(value)) {
-                return value.map(v => this.coerceBooleans(v));
-            }
-            if (value && typeof value === "object") {
-                for (const k of Object.keys(value)) {
-                    value[k] = this.coerceBooleans(value[k]);
-                }
-                return value;
-            }
-            if (typeof value === "string") {
-                const lower = value.toLowerCase();
-                if (lower === "true") {
-                    return true;
-                }
-                if (lower === "false") {
-                    return false;
-                }
-                if (/^-?\d+$/.test(value)) {
-                    const num = Number(value);
-                    return isNaN(num) ? value : num;
-                }
-            }
-            return value;
         },
 
         /**

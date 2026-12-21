@@ -2,6 +2,7 @@ from __future__ import annotations
 import httpx
 import asyncio
 import ssl
+import time
 from datetime import datetime
 from urllib.parse import urlparse
 
@@ -12,6 +13,25 @@ from server.tls import fetch_presented_chain
 
 from .monitor_type import MonitorType
 from .utils import exception_message, ssl_ctx_for_monitor
+
+
+async def _fetch(monitor, verify, proxies, method, url, headers, body, timeout, auth):
+    """Send the request without downloading the body: a streaming or huge
+    response would otherwise keep the check open past its timeout."""
+    max_redirects = int(getattr(monitor, "maxredirects", 10) or 0)
+    started = time.perf_counter()
+    async with httpx.AsyncClient(
+        verify=verify,
+        proxy=proxies,
+        follow_redirects=max_redirects > 0,
+        max_redirects=max_redirects,
+    ) as client:
+        async with client.stream(
+            method, url, headers=headers, content=body, timeout=timeout, auth=auth
+        ) as response:
+            # Time to response headers; `response.elapsed` needs the body.
+            response.ping_ms = (time.perf_counter() - started) * 1000
+    return response
 
 
 class HTTPMonitor(MonitorType):
@@ -89,15 +109,9 @@ class HTTPMonitor(MonitorType):
 
             verify = ssl_ctx_for_monitor(monitor)
             try:
-                async with httpx.AsyncClient(verify=verify, proxy=proxies) as client:
-                    response = await client.request(
-                        method,
-                        url,
-                        headers=headers,
-                        content=body,
-                        timeout=timeout,
-                        auth=auth,
-                    )
+                response = await _fetch(
+                    monitor, verify, proxies, method, url, headers, body, timeout, auth
+                )
             except Exception as exc:
                 fallback = await self._retry_presented_ca_with_pin(
                     monitor,
@@ -113,7 +127,7 @@ class HTTPMonitor(MonitorType):
                 if fallback is None:
                     raise
                 response = fallback
-            heartbeat.ping = response.elapsed.total_seconds() * 1000
+            heartbeat.ping = response.ping_ms
             heartbeat.msg = f"HTTP {response.status_code}"
             accepted = getattr(monitor, "accepted_statuscodes", ["200-299"])
             if self._is_status_accepted(response.status_code, accepted):
@@ -192,16 +206,17 @@ class HTTPMonitor(MonitorType):
             return None
 
         try:
-            unverified_ctx = ssl._create_unverified_context()
-            async with httpx.AsyncClient(verify=unverified_ctx, proxy=proxies) as client:
-                return await client.request(
-                    method,
-                    url,
-                    headers=headers,
-                    content=body,
-                    timeout=timeout,
-                    auth=auth,
-                )
+            return await _fetch(
+                monitor,
+                ssl._create_unverified_context(),
+                proxies,
+                method,
+                url,
+                headers,
+                body,
+                timeout,
+                auth,
+            )
         except Exception:
             return None
 
