@@ -224,7 +224,17 @@ const app = createApp({
                     this.startMonitorListAutoRefresh();
                 });
                 this.startHeartbeatAutoRefresh();
+                return;
             }
+            // Polling with a dead token would 401 and bounce public pages to /login.
+            clearInterval(this.heartbeatRefreshTimer);
+            clearInterval(this.monitorListRefreshTimer);
+            this.heartbeatRefreshTimer = null;
+            this.monitorListRefreshTimer = null;
+            this.monitorList = {};
+            this.heartbeatList = {};
+            this.lastHeartbeatList = {};
+            this.dashboardHeartbeatList = {};
         },
     },
     methods: {
@@ -363,8 +373,9 @@ const app = createApp({
 
                 const latestTime = existing[existing.length - 1].time;
                 const newBeats = incoming.filter(b => b.time > latestTime);
+                // Keep the newest beats only, so a tab left open for days doesn't grow forever.
                 mergedHeartbeatList[id] = newBeats.length > 0
-                    ? [...existing, ...newBeats]
+                    ? [ ...existing, ...newBeats ].slice(-MAX_HEARTBEAT_FETCH_LIMIT)
                     : existing;
             }
 
@@ -701,8 +712,8 @@ const app = createApp({
          */
         computeStats() {
             this.avgPingList = {};
-            const now = dayjs();
-            const start = now.subtract(24, "hour");
+            // Beat times are naive UTC.
+            const start = dayjs.utc().subtract(24, "hour");
 
             for (const id in this.heartbeatList) {
                 if (this.monitorList[id]?.type === "group") {
@@ -711,12 +722,21 @@ const app = createApp({
                 const beats = Array.isArray(this.heartbeatList[id])
                     ? this.heartbeatList[id]
                     : [];
-                const pingFiltered = beats.filter(
-                    b => b.ping !== undefined && b.ping !== null && dayjs(b.time).isAfter(start)
-                );
-                if (pingFiltered.length > 0) {
-                    const sum = pingFiltered.reduce((t, h) => t + h.ping, 0);
-                    this.avgPingList[id] = Math.round(sum / pingFiltered.length);
+                let sum = 0;
+                let count = 0;
+                // Newest first; stop at the first beat outside the window.
+                for (let i = beats.length - 1; i >= 0; i--) {
+                    const b = beats[i];
+                    if (!dayjs.utc(b.time).isAfter(start)) {
+                        break;
+                    }
+                    if (b.ping !== undefined && b.ping !== null) {
+                        sum += b.ping;
+                        count++;
+                    }
+                }
+                if (count > 0) {
+                    this.avgPingList[id] = Math.round(sum / count);
                 }
             }
         },

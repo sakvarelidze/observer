@@ -2548,3 +2548,18 @@ def test_non_http_monitors_can_be_created_and_names_are_unique(client):
         assert client.post("/api/monitors", json=body).status_code == 200, body
     res = client.post("/api/monitors", json={"name": "ping", "type": "ping", "hostname": "x"})
     assert res.status_code == 400 and res.json()["detail"] == "monitorNameTaken"
+
+
+def test_public_endpoints_bound_requests_and_hide_private_badges(client):
+    client.post("/api/monitors", json={"id": 1, "name": "pub", "url": "http://a"})
+    client.post("/api/monitors", json={"id": 2, "name": "priv", "url": "http://b"})
+    client.post("/api/status-page", json={"title": "P", "slug": "pub", "monitors": [1]})
+    auth = client.headers.pop("Authorization")
+    try:
+        assert client.get("/api/badges/1.svg").status_code == 200
+        assert client.get("/api/badges/2.svg").status_code == 404
+        assert client.get("/api/status-page/heartbeat/pub", params={"since": 1e20}).status_code == 400
+        res = client.get("/api/status-page/heartbeat/pub", params={"limit": 100000000})
+        assert res.status_code == 200
+    finally:
+        client.headers["Authorization"] = auth

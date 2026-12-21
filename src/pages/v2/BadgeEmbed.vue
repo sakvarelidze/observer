@@ -12,7 +12,7 @@
                     <header class="badge-head">
                         <div class="badge-titles">
                             <h3 id="badge-title" class="badge-title">Embed badge</h3>
-                            <p class="badge-sub">paste this in a README or status page — the badge re-fetches uptime each time it loads.</p>
+                            <p class="badge-sub">paste this in a README or status page. the badge re-fetches uptime each time it loads, and only works for monitors shown on a public status page.</p>
                         </div>
                         <button
                             type="button"

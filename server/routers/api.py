@@ -1951,23 +1951,31 @@ async def uptime_badge(
     from fastapi.responses import Response
     from server.badges import render_badge, color_for_uptime
 
+    # Badges are anonymous, so only monitors already published on a public
+    # status page get one; otherwise sequential ids would list every monitor.
+    pages = await session.execute(
+        select(models.StatusPage).where(models.StatusPage.public == True)
+    )
+    if not any(monitor_id in _status_page_monitor_ids(p) for p in pages.scalars()):
+        raise HTTPException(status_code=404, detail="Not found")
+
     hours = _BADGE_PERIOD_HOURS.get(period, 24)
     cutoff = datetime.datetime.utcnow() - datetime.timedelta(hours=hours)
 
+    # Aggregate in SQL: a 90d window is hundreds of thousands of rows.
+    # Pending and maintenance beats are not failures, so only 0/1 count.
     res = await session.execute(
-        select(models.Heartbeat.status).where(
+        select(
+            func.sum(case((models.Heartbeat.status == 1, 1), else_=0)),
+            func.sum(case((models.Heartbeat.status.in_([0, 1]), 1), else_=0)),
+        ).where(
             models.Heartbeat.monitor_id == monitor_id,
             models.Heartbeat.time >= cutoff,
         )
     )
-    rows = res.scalars().all()
-
-    # Same exclusion rule as the daily-uptime chart — pending and
-    # maintenance are transient/non-attributable, not failures.
-    samples = [s for s in rows if s in (0, 1)]
+    ups, samples = (int(v or 0) for v in res.one())
     if samples:
-        ups = sum(1 for s in samples if s == 1)
-        pct = round((ups / len(samples)) * 10000) / 100
+        pct = round((ups / samples) * 10000) / 100
         value = f"{pct}%"
     else:
         pct = None
@@ -3163,10 +3171,10 @@ async def _request_is_authenticated(request: Request, session: AsyncSession) -> 
     auth = request.headers.get("Authorization")
     if auth and auth.startswith("Bearer "):
         try:
-            jwt.decode(auth[7:], JWT_SECRET, algorithms=[JWT_ALGORITHM])
-            return True
+            payload = jwt.decode(auth[7:], JWT_SECRET, algorithms=[JWT_ALGORITHM])
         except jwt.PyJWTError:
             return False
+        return await token_is_admin(session, payload) is not None
     api_key = request.headers.get("X-API-Key")
     if api_key:
         try:
@@ -3238,12 +3246,19 @@ async def get_status_page_heartbeat(
     if not monitor_ids:
         return {"heartbeatList": {}, "uptimeList": {}}
 
+    # Bound the work an anonymous caller can request; the dashboard's
+    # coverage fetch asks for up to a week of beats.
+    limit = max(1, min(limit, 10080 if authed else 100))
+
     # Fetch the most recent `limit` heartbeats per monitor for display.
     # Using DESC + LIMIT keeps each query tiny and index-friendly; we
     # reverse the result afterwards to restore chronological order.
     since_dt = None
     if since is not None:
-        since_dt = datetime.datetime.utcfromtimestamp(since)
+        try:
+            since_dt = datetime.datetime.utcfromtimestamp(since)
+        except (OverflowError, OSError, ValueError):
+            raise HTTPException(status_code=400, detail="invalidSince")
 
     # `beats=false` lets a caller fetch only the uptime figures (used by the
     # public page to load the slow 30d/1y windows in the background without

@@ -864,6 +864,13 @@ def test_incidents_ongoing_is_marked(tmp_path):
     assert body["summary"]["ongoing"] is True
 
 
+def _public_page(*monitor_ids):
+    """Badges are only served for monitors published on a public page."""
+    import json
+    cfg = {"publicGroupList": [{"name": "g", "monitorList": [{"id": i} for i in monitor_ids]}]}
+    return models.StatusPage(slug="badges", title="b", config=json.dumps(cfg), public=True)
+
+
 def test_uptime_badge_renders_svg_with_correct_color(tmp_path):
     """Badge endpoint returns an SVG without auth, colour-banded by
     uptime percentage."""
@@ -879,6 +886,7 @@ def test_uptime_badge_renders_svg_with_correct_color(tmp_path):
                 session.add(models.Monitor(id=2, name="degraded", type="http", url="http://x", interval=60))
                 session.add(models.Monitor(id=3, name="down", type="http", url="http://x", interval=60))
                 session.add(models.Monitor(id=4, name="empty", type="http", url="http://x", interval=60))
+                session.add(_public_page(1, 2, 3, 4))
                 now = datetime.datetime.utcnow()
                 # Monitor 1: 100/100 = 100% (OK)
                 for i in range(100):
@@ -932,6 +940,7 @@ def test_uptime_badge_label_override(tmp_path):
         async def seed():
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
+                session.add(_public_page(1))
                 session.add(models.Heartbeat(monitor_id=1, status=1, ping=100,
                     time=datetime.datetime.utcnow()))
                 await session.commit()
@@ -950,6 +959,7 @@ def test_uptime_badge_unknown_period_falls_back_to_24h(tmp_path):
         async def seed():
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
+                session.add(_public_page(1))
                 await session.commit()
         asyncio.run(seed())
         client.headers.pop("Authorization", None)
@@ -1196,3 +1206,20 @@ def test_repair_webhook_u_r_l(tmp_path):
         res = c.get("/api/notifications")
         cfg = res.json()[0]["config"]
         assert cfg["webhook_url"] == "bar"
+
+
+def test_provider_errors_do_not_leak_webhook_tokens():
+    import httpx
+    import pytest
+    from server.notification_providers.base import NotificationProvider
+
+    url = "https://api.telegram.org/bot123:SECRET/sendMessage?chat_id=1"
+    req = httpx.Request("POST", url)
+    resp = httpx.Response(401, request=req, text="Unauthorized")
+    for exc in (
+        httpx.HTTPStatusError(f"Client error for url '{url}'", request=req, response=resp),
+        httpx.ConnectError(f"failed to reach {url}", request=req),
+    ):
+        with pytest.raises(RuntimeError) as info:
+            NotificationProvider().throw_general_http_error(exc)
+        assert "SECRET" not in str(info.value)
