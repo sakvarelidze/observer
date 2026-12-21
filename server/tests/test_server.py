@@ -2563,3 +2563,16 @@ def test_public_endpoints_bound_requests_and_hide_private_badges(client):
         assert res.status_code == 200
     finally:
         client.headers["Authorization"] = auth
+
+
+def test_missing_model_columns_are_added_to_existing_tables():
+    from sqlalchemy import create_engine, inspect as sa_inspect, text as sa_text
+    from server.db import models  # noqa: F401  (registers tables)
+    from server.db.database import add_missing_columns
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as conn:
+        conn.execute(sa_text("CREATE TABLE monitors (id INTEGER PRIMARY KEY, name TEXT NOT NULL)"))
+        add_missing_columns(conn)
+        cols = {c["name"] for c in sa_inspect(conn).get_columns("monitors")}
+    assert {"description", "slow_response_threshold_ms"} <= cols

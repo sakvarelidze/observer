@@ -60,7 +60,7 @@ server/                  FastAPI app
   notification_providers/ One file per alerting destination (discord, slack, …)
   db/
     models.py            SQLAlchemy models
-    migrations.py        In-app migration runner — add new numbered migrations here
+    database.py          Engine setup and schema upgrades (see add_missing_columns)
   tests/                 pytest suite (backend only)
 
 src/                     Vue 3 frontend
@@ -99,7 +99,7 @@ The dev script invokes `python3` from PATH, so activate `server/venv` in the sam
 1. **No inline-template sub-components.** The runtime template compiler is stripped from the bundle. `template: "<div>...</div>"` will look fine in dev and silently break in production. Use `.vue` SFCs.
 2. **One uvicorn worker.** The login rate limiter, monitor scheduler, and JWT-secret fallback are in-process. Never propose `--workers N` or `gunicorn -w N`.
 3. **Don't introduce a WebSocket.** This was an intentional removal from Uptime Kuma. REST + polite polling is a load-bearing architectural choice.
-4. **Don't edit older migrations.** Add a new numbered migration. Past migrations are immutable — production databases have already run them.
+4. **Don't edit older migrations.** New nullable columns (or ones with a `server_default`) are added automatically on every backend by `add_missing_columns` in `server/db/database.py`. Anything else (NOT NULL backfills, renames, type changes) needs new upgrade code there. Never change existing upgrade steps: production databases have already run them.
 5. **Don't skip git hooks** (`--no-verify`, `--no-gpg-sign`). If a hook fails, fix the underlying issue.
 6. **Don't `git push --force` to `main`.** Don't `--amend` commits that have already been pushed for review.
 7. **No new top-level dependencies without justification.** Especially in `server/requirements.txt` — every added line is a thing that has to keep working.

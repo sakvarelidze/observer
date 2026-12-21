@@ -2,10 +2,14 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
-from sqlalchemy import select, text
+from sqlalchemy import inspect, select, text
+from sqlalchemy.schema import CreateColumn
 import json
+import logging
 import os
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 engine = None
 async_session_maker = None
@@ -137,8 +141,8 @@ async def init_db(database_url: str | None = None):
                 # SQLite path needs renames-before-create and ALTERs-after.
                 await _sqlite_legacy_migration(conn)
             else:
-                # Postgres / MySQL: clean schema, create_all is enough.
                 await conn.run_sync(Base.metadata.create_all)
+            await conn.run_sync(add_missing_columns)
 
         async with async_session_maker() as session:
             seed_demo = os.getenv("DB_SEED") and not os.getenv("PYTEST_CURRENT_TEST")
@@ -184,6 +188,34 @@ async def init_db(database_url: str | None = None):
                     await session.commit()
 
     await _init()
+
+
+def add_missing_columns(sync_conn) -> None:
+    """Add model columns that an existing table lacks, on every backend.
+
+    create_all only creates missing tables, so without this a column added
+    to models.py breaks every existing Postgres/MySQL install. Renames, type
+    changes and data fixes still need explicit code.
+    """
+    insp = inspect(sync_conn)
+    quote = sync_conn.dialect.identifier_preparer.quote
+    for table in Base.metadata.sorted_tables:
+        if not insp.has_table(table.name):
+            continue
+        existing = {c["name"] for c in insp.get_columns(table.name)}
+        for col in table.columns:
+            if col.name in existing:
+                continue
+            if not col.nullable and col.server_default is None:
+                # Existing rows would violate NOT NULL; needs a backfill.
+                logger.warning(
+                    "Cannot auto-add NOT NULL column %s.%s without a server_default",
+                    table.name,
+                    col.name,
+                )
+                continue
+            ddl = CreateColumn(col).compile(dialect=sync_conn.dialect)
+            sync_conn.execute(text(f"ALTER TABLE {quote(table.name)} ADD COLUMN {ddl}"))
 
 
 async def _sqlite_legacy_migration(conn):

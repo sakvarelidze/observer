@@ -51,7 +51,7 @@ Don't use `--amend` or `git push --force` once a PR is open and being reviewed; 
 
 - **Python**: stdlib-first, type hints where they aid clarity, async everywhere in the request path. Match the surrounding file's import order and naming. No formatter is enforced repo-wide, but don't reformat unrelated lines in a feature PR.
 - **Vue / JS**: ESLint + Stylelint via `npm run lint`. Scoped SCSS for component styles. **The Vue runtime template compiler is stripped from the production bundle** — never define a sub-component inline with `template: "..."`. Use `.vue` SFCs.
-- **SQL / migrations**: Observer ships with a small in-app migration runner (`server/db/migrations.py`). Add a numbered migration there, never edit an older one.
+- **SQL / migrations**: on startup, `server/db/database.py` adds any column defined in `models.py` that an existing table lacks, on SQLite, Postgres and MySQL. That covers nullable columns and columns with a `server_default`. NOT NULL backfills, renames and type changes need new upgrade code in the same file. Never edit an existing upgrade step.
 - **No new comments unless they explain a non-obvious why** — a comment that just narrates the next line is noise.
 
 ## Security
