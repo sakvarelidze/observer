@@ -24,7 +24,8 @@ import logging
 import pyotp
 from passlib.context import CryptContext
 from ldap3 import Server, Connection, ALL
-from ldap3.core.exceptions import LDAPBindError, LDAPException
+from ldap3.core.exceptions import LDAPBindError
+from ldap3.utils.dn import escape_rdn
 from datetime import datetime as dt_datetime, timezone, timedelta
 from cryptography.hazmat.primitives import hashes, serialization
 from urllib.parse import urlparse
@@ -85,11 +86,20 @@ def _client_ip(request: "Request") -> str:
     return "unknown"
 
 
+def _login_key(ip: str, username: str) -> str:
+    # Per (IP, username): another account's successful login can't reset the
+    # count, and users behind one shared proxy IP don't lock each other out.
+    return f"{ip}|{(username or '').strip().lower()}"
+
+
 def _check_login_rate(ip: str) -> None:
-    """Raise 429 if the caller has tripped the per-IP rate limit."""
+    """Raise 429 if the caller has tripped the rate limit for this key."""
     now = time.monotonic()
     cutoff = now - _LOGIN_WINDOW_SECONDS
     timestamps = [t for t in _login_failures.get(ip, []) if t > cutoff]
+    if not timestamps:
+        _login_failures.pop(ip, None)
+        return
     _login_failures[ip] = timestamps
     if len(timestamps) >= _LOGIN_MAX_FAILURES:
         retry_after = max(1, int(_LOGIN_WINDOW_SECONDS - (now - timestamps[0])))
@@ -181,15 +191,55 @@ def get_cloudflared_manager(request: Request) -> CloudflaredManager:
     return manager
 
 
-def generate_token(username: str, user_id: int | None = None) -> str:
-    """Generate a signed JWT token."""
+def _password_version(password_hash: str) -> str:
+    return hashlib.sha256((password_hash or "").encode()).hexdigest()[:16]
+
+
+def generate_token(user: models.User) -> str:
+    """Generate a signed JWT for a local user. It carries a fingerprint of the
+    password hash, so changing the password revokes older tokens."""
     payload = {
-        "username": username,
+        "username": user.username,
+        "user_id": user.id,
+        "pwv": _password_version(user.password),
         "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24),
     }
-    if user_id is not None:
-        payload["user_id"] = user_id
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def generate_ldap_token(username: str) -> str:
+    """LDAP-only users have no local row; they get non-admin access."""
+    payload = {
+        "username": username,
+        "ldap": True,
+        "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+async def user_for_token(session: AsyncSession, payload: dict):
+    """The active local user a decoded JWT belongs to, or None when the token
+    is revoked (user deleted or deactivated, password changed) or is an LDAP
+    token."""
+    user_id = payload.get("user_id")
+    if payload.get("ldap") or user_id is None:
+        return None
+    user = await session.get(models.User, user_id)
+    if not user or not user.active:
+        return None
+    if not secrets.compare_digest(
+        str(payload.get("pwv", "")), _password_version(user.password)
+    ):
+        return None
+    return user
+
+
+async def token_is_admin(session: AsyncSession, payload: dict):
+    """True/False for a valid token's admin rights, None when it is revoked."""
+    if payload.get("ldap"):
+        return False
+    user = await user_for_token(session, payload)
+    return None if user is None else bool(user.is_admin)
 class OrmBaseModel(BaseModel):
     """Base model with helper to sanitize ORM data."""
 
@@ -252,22 +302,9 @@ async def get_current_user(
     except jwt.PyJWTError as exc:
         raise HTTPException(status_code=401, detail="invalidToken") from exc
 
-    user_id = payload.get("user_id")
-    username = payload.get("username")
-
-    query = select(models.User)
-    if user_id is not None:
-        query = query.where(models.User.id == user_id)
-    elif username is not None:
-        query = query.where(models.User.username == username)
-    else:
+    user = await user_for_token(session, payload)
+    if user is None:
         raise HTTPException(status_code=401, detail="invalidToken")
-
-    res = await session.execute(query)
-    user = res.scalar_one_or_none()
-    if not user or not getattr(user, "active", True):
-        raise HTTPException(status_code=401, detail="invalidToken")
-
     return user
 
 
@@ -596,7 +633,7 @@ async def login(
     request: Request,
     session: AsyncSession = Depends(get_session),
 ):
-    ip = _client_ip(request)
+    ip = _login_key(_client_ip(request), req.username)
     _check_login_rate(ip)
 
     res = await session.execute(
@@ -637,26 +674,33 @@ async def login(
                 _record_login_failure(ip)
                 raise HTTPException(status_code=403, detail="invalidTwoFAToken")
         _clear_login_failures(ip)
-        return {"token": generate_token(user.username, user.id)}
+        return {"token": generate_token(user)}
 
     ldap_url, ldap_dn_template = await get_ldap_settings(session)
-    if ldap_url and ldap_dn_template:
-        dn = ldap_dn_template.format(username=req.username)
-        try:
-            server = Server(ldap_url, get_info=ALL)
-            conn = Connection(server, dn, req.password, auto_bind=True)
+    # LDAP is only for names with no local account: a local user's 2FA and
+    # deactivation must not be bypassable through the directory.
+    if ldap_url and ldap_dn_template and user is None and req.password:
+        dn = ldap_dn_template.format(username=escape_rdn(req.username))
+
+        def _bind() -> None:
+            server = Server(ldap_url, get_info=ALL, connect_timeout=5)
+            conn = Connection(
+                server, dn, req.password, auto_bind=True, receive_timeout=5
+            )
             conn.unbind()
+
+        try:
+            # ldap3 is blocking; keep it off the event loop that runs the monitors.
+            await asyncio.to_thread(_bind)
             _clear_login_failures(ip)
-            return {"token": generate_token(req.username)}
+            return {"token": generate_ldap_token(req.username)}
         except LDAPBindError as exc:
-            logger.exception("LDAP authentication failed for %s", req.username)
+            logger.info("LDAP authentication failed for %s", req.username)
             _record_login_failure(ip)
             raise HTTPException(status_code=401, detail="Invalid credentials") from exc
-        except LDAPException as exc:
-            logger.exception("LDAP connection failed")
-            raise HTTPException(status_code=500, detail="ldapConnectionFailed") from exc
         except Exception as exc:
-            logger.exception("Unexpected LDAP error")
+            logger.exception("LDAP connection failed")
+            _record_login_failure(ip)
             raise HTTPException(status_code=500, detail="ldapConnectionFailed") from exc
 
     _record_login_failure(ip)
@@ -698,6 +742,17 @@ async def list_users(session: AsyncSession = Depends(get_session)):
     return result
 
 
+async def _refuse_removing_last_admin(session: AsyncSession, user_id: int) -> None:
+    res = await session.execute(
+        select(models.User.id).where(
+            models.User.is_admin.is_(True), models.User.active.is_(True)
+        )
+    )
+    admin_ids = {row[0] for row in res.fetchall()}
+    if admin_ids == {user_id}:
+        raise HTTPException(status_code=400, detail="lastAdmin")
+
+
 @router.post("/users/{user_id}/deactivate")
 async def deactivate_user(
     user_id: int, req: AdminPasswordRequest, session: AsyncSession = Depends(get_session)
@@ -708,6 +763,7 @@ async def deactivate_user(
     admins = res.scalars().all()
     if not any(pwd_context.verify(req.admin_password, a.password) for a in admins):
         raise HTTPException(status_code=403, detail="invalidAdminPassword")
+    await _refuse_removing_last_admin(session, user_id)
     res = await session.execute(select(models.User).where(models.User.id == user_id))
     user = res.scalar_one_or_none()
     if not user:
@@ -746,6 +802,7 @@ async def delete_user(
     admins = res.scalars().all()
     if not any(pwd_context.verify(req.admin_password, a.password) for a in admins):
         raise HTTPException(status_code=403, detail="invalidAdminPassword")
+    await _refuse_removing_last_admin(session, user_id)
     await session.execute(delete(models.User).where(models.User.id == user_id))
     await session.commit()
     return {"ok": True}
@@ -753,21 +810,24 @@ async def delete_user(
 
 @router.post("/change-password")
 async def change_password(
-    payload: ChangePasswordRequest, session: AsyncSession = Depends(get_session)
+    payload: ChangePasswordRequest,
+    request: Request,
+    user: models.User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
-    res = await session.execute(
-        select(models.User).where(models.User.is_admin.is_(True))
-    )
-    admins = res.scalars().all()
-    admin = next((a for a in admins if pwd_context.verify(payload.current_password, a.password)), None)
-    if admin is None:
+    key = _login_key(_client_ip(request), user.username)
+    _check_login_rate(key)
+    if not pwd_context.verify(payload.current_password, user.password):
+        _record_login_failure(key)
         raise HTTPException(status_code=400, detail="invalidCurrentPassword")
-    user = admin
+    if not payload.new_password:
+        raise HTTPException(status_code=400, detail="Password required")
+    user = await session.get(models.User, user.id)
     user.password = pwd_context.hash(payload.new_password)
     await session.commit()
     return {
         "ok": True,
-        "token": generate_token(user.username, user.id),
+        "token": generate_token(user),
         "msgi18n": "successAuthChangePassword",
     }
 
@@ -2450,7 +2510,10 @@ async def setup(payload: Dict, session: AsyncSession = Depends(get_session)):
         raise HTTPException(status_code=400, detail="usernameAndPasswordRequired")
 
     res = await session.execute(select(models.User).limit(1))
-    if res.scalar_one_or_none() is not None:
+    done = await session.execute(
+        select(models.Setting).where(models.Setting.key == "setup_done")
+    )
+    if res.scalar_one_or_none() is not None or done.scalar_one_or_none() is not None:
         raise HTTPException(status_code=400, detail="alreadySetup")
 
     hashed = pwd_context.hash(password)
@@ -2469,8 +2532,8 @@ async def setup(payload: Dict, session: AsyncSession = Depends(get_session)):
         await session.rollback()
         raise HTTPException(status_code=400, detail="usernameTaken")
 
-    token = generate_token(user.username, user.id)
-    return {"ok": True, "token": token}
+    await session.refresh(user)
+    return {"ok": True, "token": generate_token(user)}
 
 
 @router.post("/maintenance")

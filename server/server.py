@@ -345,9 +345,11 @@ class ConditionalProxyHeadersMiddleware:
 
         forwarded = headers.get("forwarded")
         client_host = None
+        # Use the entry closest to us: the one our proxy appended. Earlier
+        # entries are written by the client and can be anything.
         if forwarded:
-            first = forwarded.split(",", 1)[0]
-            parts = [p.strip() for p in first.split(";")]
+            nearest = forwarded.split(",")[-1]
+            parts = [p.strip() for p in nearest.split(";")]
             for part in parts:
                 if part.lower().startswith("for="):
                     client_host = part.split("=", 1)[1].strip("\"")
@@ -355,7 +357,7 @@ class ConditionalProxyHeadersMiddleware:
         if not client_host:
             xff = headers.get("x-forwarded-for")
             if xff:
-                client_host = xff.split(",")[0].strip()
+                client_host = xff.split(",")[-1].strip()
 
         if client_host:
             if client_host.startswith("[") and "]" in client_host:
@@ -495,6 +497,15 @@ def create_app() -> FastAPI:
             return True
         return False
 
+    # Accounts, API keys, settings changes and the tunnel are admin-only and
+    # never reachable with an API key.
+    ADMIN_PATH_PREFIXES = ("/api/users", "/api/api-keys", "/api/reverse-proxy")
+
+    def _is_admin_path(method: str, path: str) -> bool:
+        if path.startswith(ADMIN_PATH_PREFIXES):
+            return True
+        return path == "/api/settings" and method not in {"GET", "HEAD"}
+
     needs_setup: bool | None = None
 
     @app.middleware("http")
@@ -546,21 +557,38 @@ def create_app() -> FastAPI:
                     if page and getattr(page, "public", True):
                         return await call_next(request)
 
+            admin_only = _is_admin_path(request.method, request.url.path)
             auth = request.headers.get("Authorization")
             if auth and auth.startswith("Bearer "):
                 token = auth[7:]
                 try:
-                    jwt.decode(token, api.JWT_SECRET, algorithms=[api.JWT_ALGORITHM])
-                    return await call_next(request)
+                    payload = jwt.decode(
+                        token, api.JWT_SECRET, algorithms=[api.JWT_ALGORITHM]
+                    )
                 except jwt.PyJWTError:
                     return JSONResponse(
                         status_code=401, content={"detail": "invalidToken"}
                     )
+                async with database.async_session_maker() as session:
+                    is_admin = await api.token_is_admin(session, payload)
+                if is_admin is None:
+                    return JSONResponse(
+                        status_code=401, content={"detail": "invalidToken"}
+                    )
+                if admin_only and not is_admin:
+                    return JSONResponse(
+                        status_code=403, content={"detail": "adminRequired"}
+                    )
+                return await call_next(request)
             required = "write" if request.method not in {"GET", "HEAD"} else "read"
             api_key = request.headers.get("X-API-Key")
             if not api_key:
                 return JSONResponse(
                     status_code=403, content={"detail": "missingAPIKey"}
+                )
+            if admin_only:
+                return JSONResponse(
+                    status_code=403, content={"detail": "adminRequired"}
                 )
             async with database.async_session_maker() as session:
                 try:

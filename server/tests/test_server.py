@@ -387,7 +387,7 @@ def test_login_ldap_invalid_credentials(monkeypatch, anon_client):
         "LDAP_DN_TEMPLATE", "uid={username},ou=users,dc=example,dc=com"
     )
 
-    def fake_conn(server, dn, password, auto_bind=True):
+    def fake_conn(server, dn, password, auto_bind=True, **kw):
         raise LDAPBindError("invalid credentials")
 
     monkeypatch.setattr(api, "Connection", fake_conn)
@@ -405,7 +405,7 @@ def test_login_ldap_connection_failure(monkeypatch, anon_client):
         "LDAP_DN_TEMPLATE", "uid={username},ou=users,dc=example,dc=com"
     )
 
-    def fake_conn(server, dn, password, auto_bind=True):
+    def fake_conn(server, dn, password, auto_bind=True, **kw):
         raise LDAPException("connection failed")
 
     monkeypatch.setattr(api, "Connection", fake_conn)
@@ -2444,3 +2444,77 @@ def test_cert_expiry_alert_is_not_an_up_event():
     assert fmt["title"] == "Shop TLS certificate expires in 5 days"
     assert "UP" not in fmt["text"]
     assert _dedup_key({"id": 3}, "cert_expiry") != _dedup_key({"id": 3}, "down")
+
+
+def _login(c, username, password):
+    return c.post("/api/login", json={"username": username, "password": password}).json()["token"]
+
+
+def test_non_admin_cannot_manage_accounts_or_settings(client):
+    client.post("/api/users", json={"username": "bob", "password": "pw"})
+    bob = {"Authorization": f"Bearer {_login(client, 'bob', 'pw')}"}
+    assert client.get("/api/monitors", headers=bob).status_code == 200
+    res = client.post("/api/users", json={"username": "evil", "password": "x", "is_admin": True}, headers=bob)
+    assert res.status_code == 403
+    assert client.post("/api/api-keys", json={"name": "k"}, headers=bob).status_code == 403
+    assert client.post("/api/settings", json={"settings": {"ldapURL": "x"}}, headers=bob).status_code == 403
+    assert client.get("/api/settings", headers=bob).status_code == 200
+
+
+def test_deactivated_user_and_old_password_tokens_are_revoked(client):
+    client.post("/api/users", json={"username": "bob", "password": "pw"})
+    token = _login(client, "bob", "pw")
+    bob = {"Authorization": f"Bearer {token}"}
+    new = client.post(
+        "/api/change-password",
+        json={"currentPassword": "pw", "newPassword": "pw2"},
+        headers=bob,
+    ).json()["token"]
+    assert client.get("/api/monitors", headers=bob).status_code == 401
+    bob = {"Authorization": f"Bearer {new}"}
+    assert client.get("/api/monitors", headers=bob).status_code == 200
+    bob_id = next(u["id"] for u in client.get("/api/users").json() if u["username"] == "bob")
+    client.post(f"/api/users/{bob_id}/deactivate", json={"adminPassword": "admin"})
+    assert client.get("/api/monitors", headers=bob).status_code == 401
+
+
+def test_last_admin_cannot_be_removed_and_setup_cannot_rerun(client):
+    admin_id = client.get("/api/users").json()[0]["id"]
+    res = client.request("DELETE", f"/api/users/{admin_id}", json={"adminPassword": "admin"})
+    assert res.status_code == 400
+    assert client.post("/api/setup", json={"username": "x", "password": "y"}).status_code == 400
+
+
+def test_login_rate_limit_is_per_username_and_ignores_spoofed_xff(client):
+    import server.routers.api as api_mod
+    api_mod._login_failures.clear()
+    client.post("/api/settings", json={"settings": {"trustProxy": True}})
+    for i in range(10):
+        client.post(
+            "/api/login",
+            json={"username": "admin", "password": "wrong"},
+            # client-chosen entry first, then the one the proxy appended
+            headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.7"},
+        )
+    res = client.post(
+        "/api/login",
+        json={"username": "admin", "password": "wrong"},
+        headers={"X-Forwarded-For": "10.9.9.9, 203.0.113.7"},
+    )
+    assert res.status_code == 429
+    api_mod._login_failures.clear()
+
+
+def test_ldap_is_not_used_for_local_accounts(monkeypatch, client):
+    monkeypatch.setenv("LDAP_URL", "ldap://example.com")
+    monkeypatch.setenv("LDAP_DN_TEMPLATE", "uid={username},ou=users,dc=example,dc=com")
+    binds = []
+    monkeypatch.setattr(api, "Connection", lambda *a, **k: binds.append(a) or types_ns())
+    monkeypatch.setattr(api, "Server", lambda *a, **kw: object())
+    res = client.post("/api/login", json={"username": "admin", "password": "ldap-pw"})
+    assert res.status_code == 401 and binds == []
+
+
+def types_ns():
+    from types import SimpleNamespace
+    return SimpleNamespace(unbind=lambda: None)
