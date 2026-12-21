@@ -161,6 +161,10 @@ export default {
     data() {
         return {
             form: this.emptyForm(),
+            // Full record from GET /monitor/{id}: the dashboard list omits
+            // secrets (headers, basic-auth, push token), so editing from it
+            // would save them back as empty.
+            detail: null,
             initialSnapshot: null,
             initialTagAssignments: [],
             saving: false,
@@ -174,7 +178,7 @@ export default {
             return Number(this.$route.params.id);
         },
         monitor() {
-            return this.$root.monitorList?.[this.monitorId] || null;
+            return this.detail;
         },
         supportedType() {
             return this.monitor && SUPPORTED_TYPES.has(this.monitor.type);
@@ -230,14 +234,19 @@ export default {
     watch: {
         monitorId: {
             immediate: true,
-            handler() {
-                this.hydrateFromMonitor();
+            async handler(id) {
+                this.detail = null;
+                this.initialSnapshot = null;
+                try {
+                    const res = await this.$root.getMonitor(id);
+                    if (id === this.monitorId) {
+                        this.detail = res?.monitor || null;
+                        this.hydrateFromMonitor();
+                    }
+                } catch (e) {
+                    this.error = e?.response?.data?.detail || e?.message || "could not load monitor";
+                }
             },
-        },
-        "monitor.id"(id) {
-            if (id != null && !this.initialSnapshot) {
-                this.hydrateFromMonitor();
-            }
         },
     },
     methods: {

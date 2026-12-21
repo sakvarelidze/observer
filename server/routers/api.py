@@ -503,6 +503,7 @@ class MonitorSchema(OrmBaseModel):
         """Normalize push_token based on monitor type."""
         t = (self.type or "").lower()
         tok = self.push_token
+        client_sent = "push_token" in self.model_fields_set
         if isinstance(tok, str) and tok.strip().lower() in {"", "string", "none", "null"}:
             tok = None
         # For non-push monitors never persist or expose a token
@@ -511,6 +512,10 @@ class MonitorSchema(OrmBaseModel):
         else:
             # Generate a token only when one isn't provided
             self.push_token = tok or secrets.token_urlsafe(24)
+        if not client_sent:
+            # Assignment marks the field as set; edit_monitor relies on
+            # model_fields_set to know whether the client sent a token.
+            self.model_fields_set.discard("push_token")
         return self
 
     @field_validator("parent", "proxy_id", mode="before")
@@ -1226,9 +1231,17 @@ async def edit_monitor(
     monitor = res.scalar_one_or_none()
     if not monitor:
         raise HTTPException(status_code=404, detail="Monitor not found")
+    sent = m.model_fields_set
     monitor.name = m.name
     monitor.url = m.url
-    monitor.push_token = m.push_token
+    # Secrets are only overwritten when the client actually sent them, so a
+    # payload built from a redacted view can't wipe them.
+    if (
+        "push_token" in sent
+        or (m.type or "").lower() != "push"
+        or not monitor.push_token
+    ):
+        monitor.push_token = m.push_token
     monitor.type = m.type
     monitor.parent = m.parent
     if m.interval is not None:
@@ -1252,9 +1265,11 @@ async def edit_monitor(
     monitor.description = m.description
     monitor.method = m.method
     monitor.body = m.body
-    monitor.headers_json = json.dumps(m.headers) if m.headers else None
+    if "headers" in sent:
+        monitor.headers_json = json.dumps(m.headers) if m.headers else None
     monitor.basic_auth_user = m.basic_auth_user
-    monitor.basic_auth_pass = m.basic_auth_pass
+    if "basic_auth_pass" in sent:
+        monitor.basic_auth_pass = m.basic_auth_pass
     monitor.dns_resolve_type = m.dns_resolve_type
     monitor.dns_resolve_server = m.dns_resolve_server
     monitor.dns_last_result = m.dns_last_result
@@ -2903,28 +2918,8 @@ async def create_status_page(
         missing_names = set(monitor_names) - set(monitors_by_name.keys())
         if missing_ids or missing_names:
             raise HTTPException(status_code=400, detail="monitorNameNotFound")
-        tag_rows = await session.execute(
-            select(models.MonitorTag, models.Tag)
-            .join(models.Tag, models.MonitorTag.tag_id == models.Tag.id)
-            .where(models.MonitorTag.monitor_id.in_([m.id for m in monitors]))
-        )
-        tag_map: Dict[int, list] = {}
-        for mt, t in tag_rows.fetchall():
-            tag_map.setdefault(mt.monitor_id, []).append(
-                {
-                    "id": mt.id,
-                    "monitor_id": mt.monitor_id,
-                    "tag_id": mt.tag_id,
-                    "value": mt.value,
-                    "name": t.name,
-                    "color": t.color,
-                }
-            )
         for m in monitors:
-            data = MonitorSchema.from_orm_clean(m)
-            data.pop("maxretries", None)
-            data["tags"] = tag_map.get(m.id, [])
-            monitor_map[m.id] = data
+            monitor_map[m.id] = {"id": m.id, "name": m.name, "type": m.type}
         groups = []
         for idx, g in enumerate(group_defs, start=1):
             g_name = g.get("name") or f"Group {idx}"
@@ -2956,7 +2951,6 @@ async def create_status_page(
                     g_monitors.append({**monitor_map[mid], "sendUrl": send_url})
             groups.append({"id": idx, "name": g_name, "monitorList": g_monitors})
         cfg["publicGroupList"] = groups
-        cfg["monitorList"] = monitor_map
     page = models.StatusPage(
         slug=sp.slug,
         title=sp.title,
@@ -2966,6 +2960,9 @@ async def create_status_page(
     session.add(page)
     await session.commit()
     return {"ok": True, "slug": sp.slug}
+
+
+_PUBLIC_MONITOR_KEYS = ("id", "name", "type", "sendUrl")
 
 
 @router.get("/status-page/{slug}")
@@ -2984,6 +2981,16 @@ async def get_status_page(slug: str, session: AsyncSession = Depends(get_session
         cfg["icon"] = "/icon.svg"
     cfg.setdefault("title", page.title)
     cfg.setdefault("slug", page.slug)
+    # Pages created before this fix stored full monitor rows (passwords,
+    # headers, push tokens); only ever serve the fields the page renders.
+    cfg.pop("monitorList", None)
+    for group in cfg.get("publicGroupList") or []:
+        if isinstance(group, dict):
+            group["monitorList"] = [
+                {k: m.get(k) for k in _PUBLIC_MONITOR_KEYS if k in m}
+                for m in group.get("monitorList") or []
+                if isinstance(m, dict)
+            ]
 
     inc_res = await session.execute(
         select(models.Incident)

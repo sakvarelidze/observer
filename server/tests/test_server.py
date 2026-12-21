@@ -852,7 +852,21 @@ def test_create_status_page_with_monitors(client):
     assert len(data["publicGroupList"]) == 1
     ids = {m["id"] for m in data["publicGroupList"][0]["monitorList"]}
     assert ids == {1, 2}
-    assert set(data["config"]["monitorList"].keys()) == {"1", "2"}
+    assert "monitorList" not in data["config"]
+
+
+def test_status_page_never_exposes_monitor_secrets(client):
+    client.post(
+        "/api/monitors",
+        json={
+            "id": 1, "name": "A", "url": "http://int.corp/a", "type": "http",
+            "basic_auth_pass": "S3CRET", "headers": {"Authorization": "Bearer x"},
+        },
+    )
+    client.post("/api/status-page", json={"title": "P", "slug": "leak", "monitors": [1]})
+    body = client.get("/api/status-page/leak").text
+    for secret in ("S3CRET", "Bearer x", "int.corp", "push_token"):
+        assert secret not in body
 
 
 def test_create_status_page_with_monitor_names(client):
@@ -2349,3 +2363,23 @@ def test_pause_resume_dispatch_lifecycle_events(client, monkeypatch):
     asyncio.run(_drain())
     assert any(c["event"] == "resumed" for c in captured), captured
 
+
+
+def test_edit_without_secrets_keeps_them(client):
+    client.post(
+        "/api/monitors",
+        json={
+            "id": 1, "name": "A", "url": "http://a", "type": "http",
+            "basic_auth_pass": "pw", "headers": {"X-Key": "k"},
+        },
+    )
+    client.post(
+        "/api/monitors",
+        json={"id": 2, "name": "P", "type": "push", "url": "", "push_token": "tok123"},
+    )
+    assert client.post("/api/monitor/1", json={"name": "A2", "url": "http://a", "type": "http"}).status_code == 200
+    assert client.post("/api/monitor/2", json={"name": "P2", "url": "", "type": "push"}).status_code == 200
+    m1 = client.get("/api/monitor/1").json()["monitor"]
+    m2 = client.get("/api/monitor/2").json()["monitor"]
+    assert m1["basic_auth_pass"] == "pw" and m1["headers"] == {"X-Key": "k"}
+    assert m2["pushToken"] == "tok123"
