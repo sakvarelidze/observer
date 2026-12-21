@@ -1742,7 +1742,8 @@ def test_status_page_heartbeat_beats_false_returns_uptime_only(client):
     the requested uptime figures."""
     from server.db import database, models
 
-    client.post("/api/monitors", json={"id": 1, "name": "m", "url": "http://a"})
+    # push: never probed, so no create-time check races the seeded beat
+    client.post("/api/monitors", json={"id": 1, "name": "m", "type": "push"})
 
     async def setup():
         async with database.async_session_maker() as s:

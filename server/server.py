@@ -2,7 +2,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import argparse
 import os
@@ -323,6 +323,19 @@ async def _prune_old_heartbeats() -> int:
         )
         await session.commit()
         return result.rowcount or 0
+
+
+class SPAStaticFiles(StaticFiles):
+    """Serve index.html for client-side routes such as /settings/api-keys.
+    API paths keep their 404 so clients still see a JSON error."""
+
+    async def get_response(self, path: str, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404 or path.startswith("api/"):
+                raise
+            return await super().get_response("index.html", scope)
 
 
 class ConditionalProxyHeadersMiddleware:
@@ -664,12 +677,7 @@ def create_app() -> FastAPI:
     # Serve the built frontend if available
     static_dir = Path(__file__).resolve().parent.parent / "dist"
     if static_dir.exists():
-        app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
-
-        @app.get("/{full_path:path}", include_in_schema=False)
-        async def spa_handler(full_path: str) -> FileResponse:
-            """Return index.html for any SPA route."""
-            return FileResponse(static_dir / "index.html")
+        app.mount("/", SPAStaticFiles(directory=static_dir, html=True), name="static")
 
     # Run a lightweight tick and only check monitors that are due.
     # A small tick (default 5s) ensures shorter intervals are honored without heavy load.

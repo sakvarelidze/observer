@@ -242,6 +242,7 @@ export default {
     padding: 0;
 
     .toggle-track {
+        box-sizing: border-box;
         position: relative;
         width: 38px;
         height: 22px;

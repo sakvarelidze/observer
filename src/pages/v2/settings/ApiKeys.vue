@@ -739,6 +739,7 @@ export default {
     letter-spacing: 0.08em;
 
     .toggle-track {
+        box-sizing: border-box;
         position: relative;
         width: 28px;
         height: 16px;
