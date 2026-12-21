@@ -264,3 +264,18 @@ async def test_ping_monitor_windows_output(monkeypatch):
     assert heartbeat.status == 1
     assert heartbeat.msg == "OK"
     assert heartbeat.ping == 14.0
+
+
+@pytest.mark.asyncio
+async def test_port_monitor_open_and_closed():
+    from server.monitor_types.port import Port
+
+    server = await asyncio.start_server(lambda r, w: w.close(), "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    hb = types.SimpleNamespace(status=None, msg=None, ping=None)
+    await Port().check(types.SimpleNamespace(hostname="127.0.0.1", port=port), hb)
+    assert hb.status == 1
+    server.close()
+    await server.wait_closed()
+    await Port().check(types.SimpleNamespace(hostname="127.0.0.1", port=port), hb)
+    assert hb.status == 0

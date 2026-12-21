@@ -89,12 +89,12 @@
                     <div class="user-row-body">
                         <div class="user-row-head">
                             <span class="user-row-name">{{ user.username }}</span>
-                            <span v-if="user.is_admin" class="user-row-badge admin">admin</span>
+                            <span v-if="user.isAdmin" class="user-row-badge admin">admin</span>
                             <span v-if="!user.active" class="user-row-badge muted">disabled</span>
                             <span v-if="isCurrentUser(user)" class="user-row-badge self">you</span>
                         </div>
                         <span class="user-row-meta">
-                            <span v-if="user.is_admin">manages other users + system settings</span>
+                            <span v-if="user.isAdmin">manages other users + system settings</span>
                             <span v-else>can view and edit monitors</span>
                         </span>
                     </div>
@@ -223,8 +223,8 @@ export default {
                 this.users = (Array.isArray(list) ? list : [])
                     .sort((a, b) => {
                         // Admins first, then alphabetically by username.
-                        if (!!a.is_admin !== !!b.is_admin) {
-                            return a.is_admin ? -1 : 1;
+                        if (!!a.isAdmin !== !!b.isAdmin) {
+                            return a.isAdmin ? -1 : 1;
                         }
                         return (a.username || "").localeCompare(b.username || "");
                     });

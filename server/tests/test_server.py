@@ -2518,3 +2518,33 @@ def test_ldap_is_not_used_for_local_accounts(monkeypatch, client):
 def types_ns():
     from types import SimpleNamespace
     return SimpleNamespace(unbind=lambda: None)
+
+
+def test_deleting_monitor_removes_its_links(client):
+    from server.db import database, models
+
+    nid = client.post("/api/notifications", json={"name": "n", "type": "discord", "config": {}}).json()["id"]
+    client.post("/api/monitors", json={"id": 7, "name": "m", "url": "http://a", "notificationIDList": [nid]})
+    tid = client.post("/api/tags", json={"name": "t", "color": "#fff"}).json()["tag"]["id"]
+    client.post("/api/monitor-tags", json={"monitor_id": 7, "tag_id": tid, "value": ""})
+    assert client.delete("/api/monitors/7").status_code == 200
+
+    async def leftovers():
+        async with database.async_session_maker() as s:
+            out = 0
+            for model in (models.MonitorNotification, models.MonitorTag, models.Heartbeat):
+                out += len((await s.execute(select(model).where(model.monitor_id == 7))).all())
+            return out
+
+    assert asyncio.run(leftovers()) == 0
+
+
+def test_non_http_monitors_can_be_created_and_names_are_unique(client):
+    for i, body in enumerate([
+        {"name": "port", "type": "port", "hostname": "127.0.0.1", "port": 9},
+        {"name": "ping", "type": "ping", "hostname": "127.0.0.1"},
+        {"name": "push", "type": "push"},
+    ]):
+        assert client.post("/api/monitors", json=body).status_code == 200, body
+    res = client.post("/api/monitors", json={"name": "ping", "type": "ping", "hostname": "x"})
+    assert res.status_code == 400 and res.json()["detail"] == "monitorNameTaken"

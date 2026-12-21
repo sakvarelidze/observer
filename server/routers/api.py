@@ -1060,14 +1060,26 @@ async def get_monitors(session: AsyncSession = Depends(get_session)):
     return result_list
 
 
+async def _monitor_name_taken(
+    session: AsyncSession, name: str, exclude_id: int | None = None
+) -> bool:
+    stmt = select(models.Monitor.id).where(models.Monitor.name == name)
+    if exclude_id is not None:
+        stmt = stmt.where(models.Monitor.id != exclude_id)
+    return (await session.execute(stmt.limit(1))).first() is not None
+
+
 @router.post("/monitors")
 async def add_monitor(m: MonitorSchema, session: AsyncSession = Depends(get_session)):
     interval = m.interval
     if interval is None or int(interval) < MIN_INTERVAL_SECONDS:
         interval = DEFAULT_INTERVAL_SECONDS
+    if await _monitor_name_taken(session, m.name):
+        raise HTTPException(status_code=400, detail="monitorNameTaken")
     monitor_kwargs = {
         "name": m.name,
-        "url": m.url,
+        # Only HTTP monitors have a URL; the column is NOT NULL.
+        "url": m.url or "",
         "push_token": m.push_token,
         "active": m.active if m.active is not None else True,
         "type": m.type,
@@ -1113,11 +1125,8 @@ async def add_monitor(m: MonitorSchema, session: AsyncSession = Depends(get_sess
     try:
         await session.commit()
         await session.refresh(monitor)
-    except IntegrityError as e:
+    except IntegrityError:
         await session.rollback()
-        msg = str(getattr(e, "orig", e)).lower()
-        if "monitors.name" in msg:
-            raise HTTPException(status_code=400, detail="monitorNameTaken") from e
         return JSONResponse(
             status_code=409,
             content={"ok": False, "msg": "push_token already exists"},
@@ -1245,9 +1254,11 @@ async def edit_monitor(
     monitor = res.scalar_one_or_none()
     if not monitor:
         raise HTTPException(status_code=404, detail="Monitor not found")
+    if await _monitor_name_taken(session, m.name, exclude_id=monitor_id):
+        raise HTTPException(status_code=400, detail="monitorNameTaken")
     sent = m.model_fields_set
     monitor.name = m.name
-    monitor.url = m.url
+    monitor.url = m.url or ""
     # Secrets are only overwritten when the client actually sent them, so a
     # payload built from a redacted view can't wipe them.
     if (
@@ -1509,16 +1520,23 @@ async def resume_monitor(
 async def delete_monitor(
     monitor_id: int, session: AsyncSession = Depends(get_session)
 ):
+    # Children first: foreign keys are enforced on Postgres/MySQL, and on
+    # SQLite a reused id would otherwise inherit the old monitor's links.
+    for model in (
+        models.Heartbeat,
+        models.ImportantHeartbeat,
+        models.MonitorTag,
+        models.MonitorNotification,
+        models.MaintenanceMonitor,
+    ):
+        await session.execute(delete(model).where(model.monitor_id == monitor_id))
+    await session.execute(
+        update(models.Monitor)
+        .where(models.Monitor.parent == monitor_id)
+        .values(parent=None)
+    )
     await session.execute(
         delete(models.Monitor).where(models.Monitor.id == monitor_id)
-    )
-    await session.execute(
-        delete(models.Heartbeat).where(models.Heartbeat.monitor_id == monitor_id)
-    )
-    await session.execute(
-        delete(models.ImportantHeartbeat).where(
-            models.ImportantHeartbeat.monitor_id == monitor_id
-        )
     )
     await session.commit()
     return {"ok": True}
@@ -2241,6 +2259,11 @@ async def edit_notification(notif_id: int, n: NotificationSchema, session: Async
 
 @router.delete("/notifications/{notif_id}")
 async def delete_notification(notif_id: int, session: AsyncSession = Depends(get_session)):
+    await session.execute(
+        delete(models.MonitorNotification).where(
+            models.MonitorNotification.notification_id == notif_id
+        )
+    )
     await session.execute(delete(models.Notification).where(models.Notification.id == notif_id))
     await session.commit()
     return {"ok": True}
@@ -3097,6 +3120,14 @@ async def save_status_page(
 
 @router.delete("/status-page/{slug}")
 async def delete_status_page(slug: str, session: AsyncSession = Depends(get_session)):
+    await session.execute(
+        delete(models.Incident).where(models.Incident.status_page_slug == slug)
+    )
+    await session.execute(
+        delete(models.MaintenanceStatusPage).where(
+            models.MaintenanceStatusPage.status_page_slug == slug
+        )
+    )
     await session.execute(
         delete(models.StatusPage).where(models.StatusPage.slug == slug)
     )
