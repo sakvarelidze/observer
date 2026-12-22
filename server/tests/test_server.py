@@ -2642,3 +2642,8 @@ def test_host_header_cannot_spoof_a_public_path(client):
     client.headers["Authorization"] = token
     assert res.status_code == 403
     assert res.json() == {"detail": "missingAPIKey"}
+
+
+def test_reading_a_missing_maintenance_window_does_not_create_it(client):
+    assert client.get("/api/maintenance/42").status_code == 404
+    assert client.get("/api/maintenance").json() == []
