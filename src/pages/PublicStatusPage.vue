@@ -188,7 +188,7 @@ export default {
             // operational / degraded / outage / maintenance / unknown
             const monitors = this.monitors;
             if (monitors.length === 0) {
-                return "operational";
+                return "unknown";
             }
             let down = 0;
             let pending = 0;
@@ -223,6 +223,9 @@ export default {
             return known > 0 ? "operational" : "unknown";
         },
         overallHeadline() {
+            if (this.monitors.length === 0) {
+                return "No monitors yet";
+            }
             switch (this.overallKey) {
                 case "operational": return "All Systems Operational";
                 case "degraded": return "Partially Degraded";
