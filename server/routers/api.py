@@ -8,7 +8,7 @@ from pydantic import (
     model_validator,
     ConfigDict,
 )
-from typing import get_origin, get_args, Dict, Optional, List, Iterable, Union
+from typing import get_origin, get_args, Dict, Optional, List, Union
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, func, update, or_, case
 from sqlalchemy.exc import IntegrityError
@@ -27,7 +27,7 @@ from passlib.context import CryptContext
 from ldap3 import Server, Connection, ALL, AUTO_BIND_TLS_BEFORE_BIND, Tls
 from ldap3.core.exceptions import LDAPBindError
 from ldap3.utils.dn import escape_rdn
-from datetime import datetime as dt_datetime, timezone, timedelta
+from datetime import datetime as dt_datetime, timezone
 from cryptography.hazmat.primitives import hashes, serialization
 from urllib.parse import urlparse
 from ..db import models, database

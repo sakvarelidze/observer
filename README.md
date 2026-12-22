@@ -98,7 +98,7 @@ npm install
 # Set up the Python venv and install backend deps
 python3 -m venv server/venv
 source server/venv/bin/activate    # Windows: server\venv\Scripts\activate
-pip install -r server/requirements.txt
+pip install -r server/requirements-dev.txt   # runtime deps + ruff for npm run lint
 
 # Run frontend (Vite, port 3000) and backend (FastAPI, port 3001) together
 npm run dev

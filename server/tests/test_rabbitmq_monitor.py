@@ -1,7 +1,5 @@
-import json
 import types
 import pytest
-import httpx
 
 import server.monitor_types.rabbitmq as rabbitmq_mod
 from server.monitor_types.rabbitmq import Rabbitmq
