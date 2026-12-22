@@ -1513,8 +1513,7 @@ export default {
 
 .trust-panel {
     background: var(--bg-soft);
-    border: 1px solid var(--border);
-    border-left: 3px solid hsl(217 91% 60% / 0.6);
+    border: 1px solid hsl(217 91% 60% / 0.35);
     border-radius: 10px;
     padding: 14px 16px;
     display: flex;

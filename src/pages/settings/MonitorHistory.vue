@@ -36,6 +36,7 @@
             <footer class="form-foot">
                 <span v-if="error" class="form-error">{{ error }}</span>
                 <span v-else-if="savedRecently" class="form-saved">saved</span>
+                <span v-else-if="hasUnsavedChanges" class="form-unsaved">unsaved changes</span>
                 <button
                     type="submit"
                     class="action primary"
@@ -51,10 +52,15 @@
 
 <script>
 import LoaderBars from "../LoaderBars.vue";
+import unsavedChanges from "../../mixins/unsaved-changes.js";
 
 export default {
     name: "SettingsMonitorHistory",
     components: { LoaderBars },
+    mixins: [ unsavedChanges ],
+    beforeRouteLeave() {
+        return this.confirmLeave();
+    },
     data() {
         return {
             settings: { keepDataPeriodDays: 180 },
@@ -104,6 +110,7 @@ export default {
                         ? Number(incoming.keepDataPeriodDays)
                         : 180,
                 };
+                this.markSaved();
             } catch (e) {
                 this.error = e?.response?.data?.detail || e?.message || "could not load settings";
             } finally {
@@ -119,6 +126,7 @@ export default {
             this.savedRecently = false;
             try {
                 await this.$root.api.post("/settings", { settings: { ...this.settings } });
+                this.markSaved();
                 this.savedRecently = true;
                 clearTimeout(this.savedTimer);
                 this.savedTimer = setTimeout(() => {
@@ -270,15 +278,15 @@ export default {
     margin-top: 4px;
 
     .form-error,
-    .form-saved {
+    .form-saved,
+    .form-unsaved {
         flex: 1;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
+        font-size: 12px;
     }
 
     .form-error { color: theme-text(0, 84%, 65%); }
     .form-saved { color: theme-text(142, 71%, 65%); }
+    .form-unsaved { color: var(--text-muted); }
 }
 
 .action {

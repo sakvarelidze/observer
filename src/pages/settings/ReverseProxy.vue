@@ -24,6 +24,17 @@
                     />
                 </div>
                 <span v-if="settingsError" class="form-error" role="alert">{{ settingsError }}</span>
+                <details class="help">
+                    <summary>example nginx setup</summary>
+                    <p>forward every path to Observer, so the UI, <code>/api</code> and <code>/mcp</code> all come from the same version:</p>
+                    <pre>location / {
+    proxy_pass         http://127.0.0.1:3001;
+    proxy_set_header   Host              $host;
+    proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-Proto $scheme;
+    proxy_buffering    off;
+}</pre>
+                </details>
             </div>
         </section>
 
@@ -326,6 +337,34 @@ export default {
 <style lang="scss" scoped>
 @use "../_base" as *;
 
+.help {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-soft);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+
+    summary {
+        cursor: pointer;
+        color: var(--text);
+    }
+
+    p {
+        margin: 10px 0 6px;
+    }
+
+    pre {
+        margin: 0;
+        padding: 10px 12px;
+        overflow-x: auto;
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 12px;
+    }
+}
+
 .settings-page {
     @include v2-surface-tokens;
 
@@ -523,9 +562,7 @@ export default {
     .form-error,
     .form-saved {
         flex: 1;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
+        font-size: 12px;
         text-align: left;
     }
 
@@ -676,9 +713,7 @@ export default {
 
 .form-error,
 .form-saved {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: 12px;
 }
 
 .form-error { color: theme-text(0, 84%, 65%); }

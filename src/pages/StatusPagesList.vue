@@ -37,7 +37,8 @@
                     @click="$router.push(`/status-pages/${page.slug}/edit`)"
                 >
                     <span class="page-mark">
-                        <img v-if="page.config?.icon" :src="page.config.icon" :alt="page.title || page.slug">
+                        <span v-if="page.config?.icon === '/icon.svg'" class="page-mark-logo" aria-hidden="true" />
+                        <img v-else-if="page.config?.icon" :src="page.config.icon" :alt="page.title || page.slug">
                         <span v-else class="page-mark-letter">{{ initial(page.title || page.slug) }}</span>
                     </span>
                     <div class="page-body">
@@ -81,7 +82,7 @@
 
             <div v-else class="empty-state">
                 <span class="empty-icon">
-                    <font-awesome-icon icon="rectangle-list" />
+                    <font-awesome-icon icon="list" />
                 </span>
                 <p class="empty-title">No status pages yet</p>
                 <p class="empty-sub">Create one and pick which monitors to show. visitors get a clean public view of system health.</p>
@@ -324,6 +325,14 @@ export default {
         width: 100%;
         height: 100%;
         object-fit: contain;
+    }
+
+    // The default logo is drawn white; a mask lets it take the theme's text colour.
+    .page-mark-logo {
+        @include logo-mark;
+
+        width: 100%;
+        height: 100%;
     }
 
     .page-mark-letter {
