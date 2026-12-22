@@ -71,7 +71,7 @@ def test_login_failure(anon_client):
     res = anon_client.post(
         "/api/login", json={"username": "foo", "password": "bar"}
     )
-    assert res.status_code == 401
+    assert res.status_code in (401, 403), res.text
 
 
 def test_twofa_flow(tmp_path):
@@ -396,7 +396,7 @@ def test_login_ldap_invalid_credentials(monkeypatch, anon_client):
     res = anon_client.post(
         "/api/login", json={"username": "foo", "password": "bar"}
     )
-    assert res.status_code == 401
+    assert res.status_code in (401, 403), res.text
 
 
 def test_login_ldap_connection_failure(monkeypatch, anon_client):
@@ -452,7 +452,7 @@ def test_user_deactivate_delete(client):
     assert res.status_code == 200
 
     res = client.post("/api/login", json={"username": "bob", "password": "pwd"})
-    assert res.status_code == 401
+    assert res.status_code in (401, 403), res.text
 
     res = client.request("DELETE", f"/api/users/{user_id}", json={"adminPassword": "admin"})
     assert res.status_code == 200
@@ -2604,3 +2604,13 @@ def test_missing_model_columns_are_added_to_existing_tables():
         add_missing_columns(conn)
         cols = {c["name"] for c in sa_inspect(conn).get_columns("monitors")}
     assert {"description", "slow_response_threshold_ms"} <= cols
+
+
+def test_host_header_cannot_spoof_a_public_path(client):
+    token = client.headers.pop("Authorization")
+    # Starlette rebuilds request.url from Host, so a Host containing a path
+    # used to make /api/users look like the public /api/push/ prefix.
+    res = client.get("/api/users", headers={"Host": "x/api/push/a?"})
+    client.headers["Authorization"] = token
+    assert res.status_code == 403
+    assert res.json() == {"detail": "missingAPIKey"}

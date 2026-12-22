@@ -526,12 +526,15 @@ def create_app() -> FastAPI:
         nonlocal needs_setup
         if request.method == "OPTIONS":
             return await call_next(request)
+        # scope["path"] is what the router matches; request.url.path is
+        # rebuilt from the Host header and can be spoofed.
+        path = request.scope["path"]
 
         # Bootstrap mode: nothing else can be reached until the user
         # picks a database via the wizard. Anything not on the
         # setup-database surface returns 403 dbSetupNeeded.
-        if app.state.needs_db_setup and request.url.path.startswith("/api"):
-            if _is_public_path(request.url.path):
+        if app.state.needs_db_setup and path.startswith("/api"):
+            if _is_public_path(path):
                 return await call_next(request)
             return JSONResponse(
                 status_code=403, content={"detail": "dbSetupNeeded"}
@@ -549,12 +552,12 @@ def create_app() -> FastAPI:
                     res = await session.execute(select(models.User).limit(1))
                     needs_setup = res.scalar_one_or_none() is None
 
-        if needs_setup and request.url.path.startswith("/api") and not _is_public_path(request.url.path):
+        if needs_setup and path.startswith("/api") and not _is_public_path(path):
             return JSONResponse(status_code=403, content={"detail": "setupNeeded"})
 
-        if request.url.path.startswith("/api") and not _is_public_path(request.url.path):
-            if request.method == "GET" and request.url.path.startswith("/api/status-page"):
-                parts = request.url.path.split("/")
+        if path.startswith("/api") and not _is_public_path(path):
+            if request.method == "GET" and path.startswith("/api/status-page"):
+                parts = path.split("/")
                 slug = None
                 if len(parts) >= 4:
                     if parts[3] == "heartbeat" and len(parts) >= 5:
@@ -570,7 +573,7 @@ def create_app() -> FastAPI:
                     if page and getattr(page, "public", True):
                         return await call_next(request)
 
-            admin_only = _is_admin_path(request.method, request.url.path)
+            admin_only = _is_admin_path(request.method, path)
             auth = request.headers.get("Authorization")
             if auth and auth.startswith("Bearer "):
                 token = auth[7:]
