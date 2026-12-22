@@ -258,7 +258,7 @@ export default {
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: var(--text-faint);
+    color: var(--text-muted);
     font-weight: 500;
 }
 

@@ -729,10 +729,17 @@ export default {
             }
         }
 
-        &.danger:hover {
-            background: hsl(0 84% 60% / 0.12);
-            border-color: hsl(0 84% 60% / 0.45);
+        // Same always-red outline as every other delete button.
+        &.danger {
+            background: transparent;
+            border-color: hsl(0 84% 60% / 0.4);
             color: theme-text(0, 84%, 70%);
+
+            &:hover {
+                background: hsl(0 84% 60% / 0.12);
+                border-color: hsl(0 84% 60% / 0.7);
+                color: theme-text(0, 84%, 80%);
+            }
         }
 
         &:disabled {
@@ -972,7 +979,7 @@ export default {
             font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.12em;
-            color: var(--text-faint);
+            color: var(--text-muted);
             font-weight: 500;
             margin: 0;
         }
