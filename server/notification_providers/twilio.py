@@ -19,6 +19,8 @@ _STATUS_TAG = {
     "paused": "[PAUSED]",
     "resumed": "[RESUMED]",
     "test": "[TEST]",
+    "slow": "[SLOW]",
+    "cert_expiry": "[CERT]",
 }
 
 
@@ -37,6 +39,10 @@ def _build_sms_body(fmt: Dict, event: str) -> str:
 
     if event == "test":
         return f"{tag} Observer test alert. This channel is wired up correctly."
+    if event == "cert_expiry":
+        return f"{tag} {fmt['title']}"
+    if event == "slow" and fmt["response_ms"] is not None:
+        return f"{tag} {name}: responding slowly ({fmt['response_ms']}ms)"
 
     parts = [f"{tag} {name}"]
     if fmt["error_msg"]:
