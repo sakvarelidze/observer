@@ -59,6 +59,7 @@ The frontend will be available at `http://localhost:3000`, the API at `http://lo
 - Reverse-proxy header trust toggle (`X-Forwarded-For`, `Forwarded`) and built-in Cloudflare Tunnel manager.
 - LDAP authentication, password + 2FA (TOTP), API keys for external automation.
 - REST API with auto-generated OpenAPI docs at `/docs`.
+- MCP endpoint at `/mcp`, so AI assistants can check status and pause monitors with an API key.
 
 **UI**
 
@@ -226,6 +227,22 @@ A few things worth knowing for scripts:
 - `name` must be unique. Duplicates return `400 monitorNameTaken`.
 - The endpoint kicks off an immediate first probe, so a real heartbeat lands in the UI within seconds rather than after the first interval.
 - The full schema (every settable field with its default) lives in `MonitorSchema` in `server/routers/api.py`: also viewable interactively at `/docs`.
+
+### MCP (AI assistants)
+
+Observer serves an [MCP](https://modelcontextprotocol.io) endpoint at `/mcp` (streamable HTTP, stateless, JSON responses), authenticated with the same API keys:
+
+- a `read` key can use the read tools: `list_monitors`, `get_monitor`, `list_incidents`, `list_events`, `list_status_pages`, `list_maintenance`;
+- a `readwrite` key can also use `pause_monitor`, `resume_monitor` and `set_maintenance_active`.
+
+A `write`-only key is refused, because every tool reads first. Example for Claude Code:
+
+```bash
+claude mcp add --transport http observer https://observer.example.com/mcp \
+  --header "X-API-Key: $OBSERVER_KEY"
+```
+
+Tools call the REST API in-process, so they return the same data and obey the same roles as `curl` would.
 
 ## Contributing
 

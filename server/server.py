@@ -15,6 +15,7 @@ from typing import Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from server.routers import api, passkeys
+from server import mcp_server
 from server.db import init_db, models, database
 from server.monitor_types.http import HTTPMonitor
 from server.monitor_types import monitor_types, is_actively_probed
@@ -421,7 +422,8 @@ def create_app() -> FastAPI:
             await apply_interval_default_to_legacy()
             await monitor_runner()
             await heartbeat_pruner()
-        yield
+        async with mcp_sessions.run():
+            yield
 
     app = FastAPI(lifespan=lifespan)
 
@@ -646,6 +648,8 @@ def create_app() -> FastAPI:
 
     app.include_router(api.router)
     app.include_router(passkeys.router)
+    mcp_handler, mcp_sessions = mcp_server.build(app)
+    app.add_route("/mcp", mcp_handler, methods=["GET", "POST", "DELETE"])
 
     async def repair_notification_configs():
         async with database.async_session_maker() as session:

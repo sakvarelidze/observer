@@ -34,3 +34,5 @@ h2
 pyotp
 # Passkeys: WebAuthn attestation and assertion verification.
 webauthn>=3.1,<4
+# MCP endpoint (/mcp). 2.x needs Python 3.11+ and pulls in opentelemetry-api.
+mcp>=1.30,<2
