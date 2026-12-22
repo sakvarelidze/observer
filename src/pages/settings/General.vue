@@ -367,9 +367,7 @@ export default {
 
 .form-error {
     margin: 0;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: 12px;
     color: theme-text(0, 84%, 65%);
 }
 

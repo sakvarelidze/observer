@@ -1029,7 +1029,7 @@ export default {
     padding: 10px 12px;
     background: var(--bg-soft);
     border: 1px solid var(--border);
-    border-left: 2px solid var(--event-color);
+    border-left: 3px solid var(--event-color);
     border-radius: 10px;
     display: flex;
     flex-direction: column;

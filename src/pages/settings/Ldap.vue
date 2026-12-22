@@ -52,9 +52,18 @@
                 <Toggle v-model="settings.ldapStartTLS" aria-label="use StartTLS" />
             </div>
 
+            <details class="help">
+                <summary>how to set it up</summary>
+                <p>the DN template is the bind name your directory expects, with <code>{username}</code> where the login name goes. common shapes:</p>
+                <pre>OpenLDAP / FreeIPA   uid={username},ou=people,dc=example,dc=com
+Active Directory     {username}@corp.example.com</pre>
+                <p>LDAP users sign in without admin rights. changing these settings or clearing them signs every LDAP user out.</p>
+            </details>
+
             <footer class="form-foot">
                 <span v-if="error" class="form-error">{{ error }}</span>
                 <span v-else-if="savedRecently" class="form-saved">saved</span>
+                <span v-else-if="hasUnsavedChanges" class="form-unsaved">unsaved changes</span>
                 <button
                     type="button"
                     class="action ghost"
@@ -74,12 +83,17 @@
 
 <script>
 import LoaderBars from "../LoaderBars.vue";
+import unsavedChanges from "../../mixins/unsaved-changes.js";
 import Toggle from "../../components/Toggle.vue";
 
 export default {
     name: "SettingsLdap",
     components: { LoaderBars,
         Toggle },
+    mixins: [ unsavedChanges ],
+    beforeRouteLeave() {
+        return this.confirmLeave();
+    },
     data() {
         return {
             settings: {
@@ -117,6 +131,7 @@ export default {
                     ldapDNTemplate: incoming.ldapDNTemplate || "",
                     ldapStartTLS: incoming.ldapStartTLS === true || incoming.ldapStartTLS === "true",
                 };
+                this.markSaved();
             } catch (e) {
                 this.error = e?.response?.data?.detail || e?.message || "could not load settings";
             } finally {
@@ -129,6 +144,7 @@ export default {
             this.savedRecently = false;
             try {
                 await this.$root.api.post("/settings", { settings: { ...this.settings } });
+                this.markSaved();
                 this.savedRecently = true;
                 clearTimeout(this.savedTimer);
                 this.savedTimer = setTimeout(() => {
@@ -153,6 +169,34 @@ export default {
 <style lang="scss" scoped>
 @use "../_base" as *;
 
+.help {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-soft);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+
+    summary {
+        cursor: pointer;
+        color: var(--text);
+    }
+
+    p {
+        margin: 10px 0 6px;
+    }
+
+    pre {
+        margin: 0;
+        padding: 10px 12px;
+        overflow-x: auto;
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 12px;
+    }
+}
+
 .settings-page {
     @include v2-surface-tokens;
 
@@ -162,7 +206,7 @@ export default {
     gap: 24px;
 }
 
-.row-toggle {
+.field.row-toggle {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -333,15 +377,15 @@ export default {
     margin-top: 8px;
 
     .form-error,
-    .form-saved {
+    .form-saved,
+    .form-unsaved {
         flex: 1;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
+        font-size: 12px;
     }
 
     .form-error { color: theme-text(0, 84%, 65%); }
     .form-saved { color: theme-text(142, 71%, 65%); }
+    .form-unsaved { color: var(--text-muted); }
 }
 
 .action {

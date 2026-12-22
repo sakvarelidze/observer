@@ -690,8 +690,8 @@ export default {
         align-items: center;
         justify-content: center;
         border-radius: 12px;
-        background: hsl(142 71% 45% / 0.12);
-        color: theme-text(142, 71%, 70%);
+        background: hsl(217 91% 60% / 0.08);
+        color: theme-text(217, 91%, 70%);
         font-size: 18px;
     }
 

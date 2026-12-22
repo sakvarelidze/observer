@@ -852,9 +852,7 @@ export default {
     .form-error,
     .form-saved {
         flex: 1;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
+        font-size: 12px;
     }
 
     .form-error { color: theme-text(0, 84%, 65%); }

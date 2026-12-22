@@ -739,16 +739,13 @@ export default {
 
 .inline-form-enter-active,
 .inline-form-leave-active {
-    transition: opacity 200ms $v2-ease, transform 200ms $v2-ease, max-height 220ms $v2-ease;
-    max-height: 600px;
-    overflow: hidden;
+    transition: opacity 200ms $v2-ease, transform 200ms $v2-ease;
 }
 
 .inline-form-enter-from,
 .inline-form-leave-to {
     opacity: 0;
     transform: translateY(-6px);
-    max-height: 0;
 }
 
 @media (max-width: 640px) {
