@@ -139,6 +139,12 @@
         <IncidentTimeline :monitor-id="monitor.id" />
     </div>
 
+    <ErrorPage
+        v-else-if="$root.monitorListLoaded"
+        title="Monitor not found"
+        message="There is no monitor with this id. It may have been deleted."
+    />
+
     <div v-else class="loading-shell">
         <LoaderBars size="md" />
         <p>Loading monitor…</p>
@@ -171,6 +177,7 @@ import { humanizeStatusMessage } from "../util-frontend";
 import HeartbeatBar from "../components/HeartbeatBar.vue";
 import CommandPalette from "./CommandPalette.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import ErrorPage from "./ErrorPage.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import BadgeEmbed from "./BadgeEmbed.vue";
@@ -192,6 +199,7 @@ export default {
     components: { BadgeEmbed,
         CommandPalette,
         ConfirmDialog,
+        ErrorPage,
         HeartbeatBar,
         IncidentTimeline,
         LoaderBars,

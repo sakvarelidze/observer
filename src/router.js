@@ -3,7 +3,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import Setup from "./pages/Setup.vue";
 import SetupDatabase from "./pages/SetupDatabase.vue";
 import Entry from "./pages/Entry.vue";
-import NotFound from "./pages/NotFound.vue";
+import ErrorPage from "./pages/ErrorPage.vue";
 import Login from "./components/Login.vue";
 
 const Dashboard = () => import("./pages/Dashboard.vue");
@@ -244,7 +244,7 @@ const routes = [
 
     {
         path: "/:pathMatch(.*)*",
-        component: NotFound,
+        component: ErrorPage,
     },
 ];
 
