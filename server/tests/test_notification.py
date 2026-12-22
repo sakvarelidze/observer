@@ -395,6 +395,27 @@ async def test_twilio_test_event_body(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("heartbeat, expected", [
+    ({"event": "slow", "status": 1, "msg": "HTTP 200", "ping": 2301}, "[SLOW] CRM: responding slowly (2301ms)"),
+    ({"event": "cert_expiry", "status": 1, "msg": "HTTP 200", "cert_expire": 9}, "[CERT] CRM TLS certificate expires in 9 days"),
+])
+async def test_twilio_says_what_happened(monkeypatch, heartbeat, expected):
+    provider = get_provider("twilio")
+    dummy = DummyPostClient()
+    monkeypatch.setattr(httpx, "AsyncClient", lambda *a, **k: dummy)
+    await provider.send(
+        {
+            "account_sid": "AC123",
+            "auth_token": "secret",
+            "from_number": "+15550000001",
+            "to_number": "+15550000002",
+        },
+        "msg", {"name": "CRM", "type": "http", "url": "https://crm.example"}, heartbeat,
+    )
+    assert dummy.data["Body"] == expected
+
+
+@pytest.mark.asyncio
 async def test_twilio_missing_fields(monkeypatch):
     provider = get_provider("twilio")
     with pytest.raises(ValueError) as exc:
