@@ -309,7 +309,7 @@ export default {
             pointer-events: none;
 
             &.empty {
-                background-color: aliceblue;
+                background-color: var(--control);
             }
 
             &.down {
@@ -327,30 +327,20 @@ export default {
     }
 }
 
-.dark {
-    .hp-bar-big .beat.empty {
-        background-color: #848484;
-    }
-}
-
 .word {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    color: $secondary-text;
+    color: var(--text-faint);
     font-size: 12px;
 }
 
 .connecting-line {
     flex-grow: 1;
     height: 1px;
-    background-color: #ededed;
+    background-color: var(--border);
     margin-left: 10px;
     margin-right: 10px;
     margin-top: 2px;
-
-    .dark & {
-        background-color: #333;
-    }
 }
 </style>
