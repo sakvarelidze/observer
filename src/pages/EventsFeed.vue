@@ -489,7 +489,7 @@ export default {
     }
 
     .filter-count {
-        font-size: 10px;
+        font-size: 11px;
         padding: 1px 5px;
         border-radius: 999px;
         background: var(--bg);
@@ -615,7 +615,7 @@ export default {
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     border-radius: 999px;

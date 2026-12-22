@@ -1239,7 +1239,7 @@ export default {
     code {
         font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
-        font-size: 10.5px;
+        font-size: 11px;
         padding: 1px 5px;
         background: var(--bg-soft);
         border: 1px solid var(--border);
@@ -1325,7 +1325,7 @@ export default {
     }
 
     .section-divider-label {
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.18em;
         font-weight: 600;
@@ -1541,7 +1541,7 @@ export default {
         color: theme-text(0, 84%, 65%);
         border-radius: 6px;
         padding: 4px 10px;
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         cursor: pointer;
@@ -1561,7 +1561,7 @@ export default {
         margin: 0;
 
         dt {
-            font-size: 10.5px;
+            font-size: 11px;
             color: var(--text-faint);
             text-transform: uppercase;
             letter-spacing: 0.1em;
@@ -1850,7 +1850,7 @@ export default {
     .notif-chip-dot.on { background: hsl(142 71% 55%); }
 
     .notif-chip-tag {
-        font-size: 9.5px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         padding: 2px 5px;

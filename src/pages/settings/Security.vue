@@ -884,7 +884,7 @@ export default {
     border-bottom: 1px solid var(--border);
 
     .flow-step {
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.12em;
         color: var(--text-faint);

@@ -871,7 +871,7 @@ export default {
         display: flex;
         justify-content: space-between;
         margin-top: 10px;
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         color: var(--text-faint);
@@ -958,7 +958,7 @@ export default {
     }
 
     .stat-label {
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         color: var(--text-faint);
@@ -985,7 +985,7 @@ export default {
         }
 
         .events-count {
-            font-size: 10px;
+            font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.1em;
             color: var(--text-faint);
@@ -1055,7 +1055,7 @@ export default {
     }
 
     .event-time {
-        font-size: 10px;
+        font-size: 11px;
         color: var(--text-faint);
         text-transform: uppercase;
         letter-spacing: 0.06em;

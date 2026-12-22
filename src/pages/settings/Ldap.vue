@@ -257,7 +257,7 @@ export default {
     code {
         font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
-        font-size: 10.5px;
+        font-size: 11px;
         padding: 1px 5px;
         background: var(--bg-soft);
         border: 1px solid var(--border);

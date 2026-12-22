@@ -227,7 +227,7 @@ export default {
 
 .tile-row.bottom {
     justify-content: space-between;
-    font-size: 10.5px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: var(--text-faint);
     text-transform: uppercase;
@@ -249,7 +249,7 @@ export default {
         // intended layout when the chip is present.
 
         svg {
-            font-size: 9px;
+            font-size: 11px;
         }
 
         &.expired {
@@ -328,11 +328,11 @@ export default {
     }
 
     .tile-row.top .tile-ping {
-        font-size: 10.5px;
+        font-size: 11px;
     }
 
     .tile-row.bottom {
-        font-size: 9.5px;
+        font-size: 11px;
     }
 }
 </style>

@@ -564,7 +564,7 @@ export default {
     align-items: center;
     justify-content: space-between;
     padding: 12px 10px 6px;
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
     color: var(--text-faint);
@@ -705,7 +705,7 @@ export default {
     }
 
     .foot-brand {
-        font-size: 10px;
+        font-size: 11px;
         opacity: 0.6;
     }
 }
@@ -721,7 +721,7 @@ export default {
     border: 1px solid var(--border);
     background: var(--bg-soft);
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: 11px;
     font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
         Monaco, Consolas, monospace;
     text-transform: none;

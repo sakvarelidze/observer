@@ -209,7 +209,7 @@ export default {
 }
 
 .nav-group-label {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.14em;
     color: var(--text-faint);
@@ -267,7 +267,7 @@ export default {
     }
 
     .nav-item-tag {
-        font-size: 9px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.12em;
         padding: 1px 5px;

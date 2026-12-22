@@ -626,7 +626,7 @@ export default {
     }
 
     .banner-eyebrow {
-        font-size: 10.5px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.14em;
         color: var(--text-faint);
@@ -820,7 +820,7 @@ export default {
     line-height: 1;
 
     .pct-suffix {
-        font-size: 9.5px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: var(--text-faint);

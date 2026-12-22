@@ -297,7 +297,7 @@ export default {
 }
 
 .snippet-label {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--text-faint);

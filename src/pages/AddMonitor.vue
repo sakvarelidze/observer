@@ -581,7 +581,7 @@ export default {
         height: 18px;
         border-radius: 50%;
         border: 1px solid currentColor;
-        font-size: 9px;
+        font-size: 11px;
         line-height: 1;
         font-variant-numeric: tabular-nums;
     }

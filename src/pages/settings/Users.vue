@@ -584,7 +584,7 @@ export default {
 }
 
 .user-row-badge {
-    font-size: 9.5px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     padding: 2px 7px;

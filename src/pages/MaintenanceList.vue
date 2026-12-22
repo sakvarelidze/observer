@@ -446,7 +446,7 @@ export default {
     gap: 5px;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     border: 1px solid var(--border);
@@ -495,7 +495,7 @@ export default {
 }
 
 .maint-strategy-pill {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--text-faint);
