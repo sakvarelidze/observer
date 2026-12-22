@@ -18,7 +18,6 @@ asyncmy
 pytest-asyncio
 greenlet
 typing_inspect
-eval_type_backport
 passlib[bcrypt]==1.7.4
 # bcrypt 4.1.0+ removes the __about__ module attribute that passlib 1.7.4
 # expects when importing the backend. Pin below 4.1 until passlib updates.
