@@ -76,7 +76,7 @@
                     <font-awesome-icon icon="wrench" />
                 </span>
                 <p class="empty-title">No maintenance windows yet</p>
-                <p class="empty-sub">Schedule one when you're about to deploy, restart, or migrate something — Observer will mute alerts during the window.</p>
+                <p class="empty-sub">Schedule one when you're about to deploy, restart, or migrate something. Observer will mute alerts during the window.</p>
                 <router-link to="/maintenance/new" class="action primary">
                     <font-awesome-icon icon="plus" />
                     <span>schedule first window</span>
@@ -162,7 +162,7 @@ export default {
             }
         },
         strategyLabel(strategy) {
-            return STRATEGY_LABEL[strategy] || strategy || "—";
+            return STRATEGY_LABEL[strategy] || strategy || "-";
         },
         stateOf(m) {
             if (m.active === false) {
@@ -187,7 +187,7 @@ export default {
                 }
                 return "active";
             }
-            // For recurring strategies, just say "scheduled" — full
+            // For recurring strategies, just say "scheduled", full
             // calculation of next-fire would re-implement v1's scheduler.
             if (range.length >= 2) {
                 const start = range[0] ? dayjs(range[0]) : null;
@@ -208,12 +208,12 @@ export default {
                 case "scheduled": return "scheduled";
                 case "idle": return "idle";
                 case "inactive": return "paused";
-                default: return "—";
+                default: return "-";
             }
         },
         scheduleSummary(m) {
             if (m.strategy === "manual") {
-                return "manual — toggle on/off whenever needed";
+                return "manual: toggle on/off whenever needed";
             }
             const range = Array.isArray(m.dateRange) ? m.dateRange : [];
             if (m.strategy === "single") {
@@ -231,11 +231,11 @@ export default {
             }
             if (m.strategy === "recurring-weekday") {
                 const days = (m.weekdays || []).map(d => [ "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" ][d]).join(", ");
-                return `weekly · ${days || "—"} · ${m.startTime || "?"} for ${m.duration || "?"}m`;
+                return `weekly · ${days || "-"} · ${m.startTime || "?"} for ${m.duration || "?"}m`;
             }
             if (m.strategy === "recurring-day-of-month") {
                 const days = (m.daysOfMonth || []).join(", ");
-                return `monthly · day ${days || "—"} · ${m.startTime || "?"} for ${m.duration || "?"}m`;
+                return `monthly · day ${days || "-"} · ${m.startTime || "?"} for ${m.duration || "?"}m`;
             }
             return "";
         },

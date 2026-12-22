@@ -30,7 +30,7 @@
                                 </span>
                                 <span class="nav-item-label">{{ item.label }}</span>
                             </router-link>
-                            <span v-else class="nav-item disabled" :title="`${item.label} — coming soon`">
+                            <span v-else class="nav-item disabled" :title="`${item.label}: coming soon`">
                                 <span class="nav-item-icon">
                                     <font-awesome-icon :icon="item.icon" />
                                 </span>

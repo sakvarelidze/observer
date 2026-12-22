@@ -27,7 +27,7 @@ class FakeMongoClient:
         self.closed = False
         FakeMongoClient.last_instance = self
 
-    def get_database(self):
+    def get_default_database(self, default=None):
         return self._db
 
     def close(self):
@@ -37,7 +37,7 @@ class FakeMongoClient:
 @pytest.fixture
 def fake_client(monkeypatch):
     def factory(response):
-        def _client(conn, serverSelectionTimeoutMS=None):
+        def _client(conn, serverSelectionTimeoutMS=None, **_):
             return FakeMongoClient(conn, serverSelectionTimeoutMS, response=response)
         monkeypatch.setattr(mongodb_mod, "MongoClient", _client)
         return _client
@@ -47,7 +47,7 @@ def fake_client(monkeypatch):
 @pytest.mark.asyncio
 async def test_mongodb_monitor_success(fake_client):
     fake_client({"ok": 1.0})
-    monitor = types.SimpleNamespace(databaseConnectionString="mongodb://localhost:27017")
+    monitor = types.SimpleNamespace(database_connection_string="mongodb://localhost:27017")
     hb = types.SimpleNamespace(status=None, msg=None)
     await Mongodb().check(monitor, hb)
     assert hb.status == 1
@@ -58,27 +58,27 @@ async def test_mongodb_monitor_success(fake_client):
 
 @pytest.mark.asyncio
 async def test_mongodb_monitor_missing_conn():
-    monitor = types.SimpleNamespace(databaseConnectionString=None)
+    monitor = types.SimpleNamespace(database_connection_string=None)
     hb = types.SimpleNamespace(status=None, msg=None)
-    with pytest.raises(ValueError):
-        await Mongodb().check(monitor, hb)
+    await Mongodb().check(monitor, hb)
+    assert hb.status == 0
 
 
 @pytest.mark.asyncio
 async def test_mongodb_monitor_invalid_query():
     monitor = types.SimpleNamespace(
-        databaseConnectionString="mongodb://localhost:27017",
-        databaseQuery="not-json",
+        database_connection_string="mongodb://localhost:27017",
+        database_query="not-json",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
-    with pytest.raises(ValueError):
-        await Mongodb().check(monitor, hb)
+    await Mongodb().check(monitor, hb)
+    assert hb.status == 0
 
 
 @pytest.mark.asyncio
 async def test_mongodb_monitor_command_failure(fake_client):
     fake_client(RuntimeError("connection refused"))
-    monitor = types.SimpleNamespace(databaseConnectionString="mongodb://localhost:27017")
+    monitor = types.SimpleNamespace(database_connection_string="mongodb://localhost:27017")
     hb = types.SimpleNamespace(status=None, msg=None)
     await Mongodb().check(monitor, hb)
     assert hb.status == 0
@@ -90,8 +90,8 @@ async def test_mongodb_monitor_command_failure(fake_client):
 async def test_mongodb_monitor_custom_query(fake_client):
     fake_client({"version": "7.0.0"})
     monitor = types.SimpleNamespace(
-        databaseConnectionString="mongodb://localhost:27017",
-        databaseQuery='{"serverStatus": 1}',
+        database_connection_string="mongodb://localhost:27017",
+        database_query='{"serverStatus": 1}',
     )
     hb = types.SimpleNamespace(status=None, msg=None)
     await Mongodb().check(monitor, hb)

@@ -1,6 +1,6 @@
 // Shared layer for full-screen single-card pages: Login, Setup,
 // SetupDatabase, NotFound. Each importing component pulls in
-// _base.scss as well — _auth.scss only adds the centered-card
+// _base.scss as well, _auth.scss only adds the centered-card
 // shell on top of the v2 surface tokens.
 
 @use "./_base" as *;

@@ -5,7 +5,7 @@ from typing import Dict, List, Optional
 UP_VERB = "came back UP"
 
 # Status glyph per event. Peer status-tools (Uptime Kuma, Better Stack,
-# Pingdom) all prefix alerts with a coloured marker — it's how the alert
+# Pingdom) all prefix alerts with a coloured marker, it's how the alert
 # is scannable in a busy chat. Single-codepoint emoji that render
 # consistently across Telegram / Slack / Discord / iOS / Android.
 STATUS_GLYPH = {
@@ -15,6 +15,7 @@ STATUS_GLYPH = {
     "resumed": "▶",
     "test": "🔔",
     "slow": "🟡",
+    "cert_expiry": "🔒",
 }
 
 # Hex (with leading #) per event. Slack attachments / Discord embeds /
@@ -28,6 +29,7 @@ STATUS_COLOR_HEX = {
     "resumed": "#16C60C",
     "test": "#3B82F6",
     "slow": "#FFB900",
+    "cert_expiry": "#FFB900",
 }
 
 _TYPE_LABELS = {
@@ -87,7 +89,7 @@ def _extract_heartbeat(heartbeat: Optional[Dict]) -> Dict:
 
 def build_status_message(
     *,
-    event: str,                # "up" | "down" | "paused" | "resumed" | "test"
+    event: str,                # "up" | "down" | "paused" | "resumed" | "test" | "slow" | "cert_expiry"
     monitor: Dict,
     heartbeat: Optional[Dict] = None,
 ) -> Dict:
@@ -101,13 +103,13 @@ def build_status_message(
 
         title          str   "BPN went DOWN" (no glyph)
         glyph          str   "🔴"  (status emoji, "" for unknown event)
-        text           str   plain multi-line — fine for any channel
+        text           str   plain multi-line, fine for any channel
         html           str   Telegram-flavoured HTML (b/i/code/a)
-        color_hex      str   "#E81123" — Slack/Discord/Teams accent color
+        color_hex      str   "#E81123", Slack/Discord/Teams accent color
         monitor_name   str   "BPN"
-        type_label     str   "HTTP" — empty if monitor type isn't set
-        url            str   "https://www.bpn.ge/" — empty if not http-ish
-        error_msg      str   "Connection refused (504)" — empty when ok/test
+        type_label     str   "HTTP", empty if monitor type isn't set
+        url            str   "https://www.bpn.ge/", empty if not http-ish
+        error_msg      str   "Connection refused (504)", empty when ok/test
         response_ms    int?  None when heartbeat has no ping
         event          str   echoes the input event
     """
@@ -133,18 +135,26 @@ def build_status_message(
     elif event == "slow":
         glyph = STATUS_GLYPH["slow"]
         title = f"{name} responding slowly"
+    elif event == "cert_expiry":
+        glyph = STATUS_GLYPH["cert_expiry"]
+        days = (heartbeat or {}).get("cert_expire")
+        title = f"{name} TLS certificate expires in {days} days"
     else:
         glyph = ""
         title = name
 
-    hb = _extract_heartbeat(heartbeat) if event != "test" else {"error_msg": "", "response_ms": None}
+    hb = (
+        _extract_heartbeat(heartbeat)
+        if event not in ("test", "cert_expiry")
+        else {"error_msg": "", "response_ms": None}
+    )
     error_msg = hb["error_msg"]
     response_ms = hb["response_ms"]
 
     body: List[str] = []
     if event == "test":
         body.append(
-            "This is a sample notification — real alerts will include the "
+            "This is a sample notification, real alerts will include the "
             "monitor name, type, response details, and any error message."
         )
     else:

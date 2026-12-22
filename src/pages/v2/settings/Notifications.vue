@@ -347,7 +347,7 @@ export default {
         },
         async toggleActive(channel) {
             const next = !channel.active;
-            // Optimistic — flip the row immediately, roll back on error.
+            // Optimistic, flip the row immediately, roll back on error.
             const original = channel.active;
             channel.active = next;
             try {
@@ -622,6 +622,7 @@ export default {
     letter-spacing: 0.08em;
 
     .toggle-track {
+        box-sizing: border-box;
         position: relative;
         width: 28px;
         height: 16px;

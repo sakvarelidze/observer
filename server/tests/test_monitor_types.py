@@ -1,18 +1,18 @@
 import types
 import pytest
+
+from server.monitor_types.manual import Manual
 import httpx
 import asyncio
 import shutil
 import platform
 
 from server.monitor_types import HTTPMonitor
-from server.monitor_types.manual import Manual
 
 class DummyResponse:
     def __init__(self, status_code=200):
         self.status_code = status_code
-        from datetime import timedelta
-        self.elapsed = timedelta(milliseconds=100)
+        self.ping_ms = 100
 
     def raise_for_status(self):
         if self.status_code >= 400:
@@ -35,13 +35,64 @@ class DummyClient:
     async def __aexit__(self, exc_type, exc, tb):
         pass
 
-    async def request(self, method, url, headers=None, content=None, timeout=None, auth=None):
+    def stream(self, method, url, headers=None, content=None, timeout=None, auth=None):
         self.requested_method = method
         self.requested_url = url
         self.headers = headers
         self.content = content
         self.auth = auth
-        return self.response
+        client = self
+
+        class _Ctx:
+            async def __aenter__(self):
+                return client.response
+
+            async def __aexit__(self, *exc):
+                pass
+
+        return _Ctx()
+
+
+def _mock_transport(monkeypatch, handler):
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda *a, **k: real(*a, transport=httpx.MockTransport(handler), **k),
+    )
+
+
+@pytest.mark.asyncio
+async def test_http_monitor_follows_redirects(monkeypatch):
+    def handler(request):
+        if request.url.path == "/":
+            return httpx.Response(301, headers={"Location": "/ok"})
+        return httpx.Response(200)
+
+    _mock_transport(monkeypatch, handler)
+    monitor = types.SimpleNamespace(url="http://example.com/", maxredirects=10)
+    heartbeat = types.SimpleNamespace(status=None, msg=None, ping=None)
+    await HTTPMonitor().check(monitor, heartbeat)
+    assert (heartbeat.status, heartbeat.msg) == (1, "HTTP 200")
+
+    monitor.maxredirects = 0
+    await HTTPMonitor().check(monitor, heartbeat)
+    assert (heartbeat.status, heartbeat.msg) == (0, "HTTP 301")
+
+
+@pytest.mark.asyncio
+async def test_http_monitor_does_not_wait_for_endless_body(monkeypatch):
+    class Endless(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            while True:
+                await asyncio.sleep(0.5)
+                yield b"."
+
+    _mock_transport(monkeypatch, lambda request: httpx.Response(200, stream=Endless()))
+    monitor = types.SimpleNamespace(url="http://example.com/sse")
+    heartbeat = types.SimpleNamespace(status=None, msg=None, ping=None)
+    await asyncio.wait_for(HTTPMonitor().check(monitor, heartbeat), timeout=3)
+    assert heartbeat.status == 1
 
 @pytest.mark.asyncio
 async def test_http_monitor_up(monkeypatch):
@@ -66,15 +117,6 @@ async def test_http_monitor_ignore_tls(monkeypatch):
     monkeypatch.setattr(httpx, "AsyncClient", factory)
     await HTTPMonitor().check(monitor, heartbeat)
     assert dummy.verify is False
-
-@pytest.mark.asyncio
-async def test_manual_monitor_pending():
-    monitor = types.SimpleNamespace(manual_status=None)
-    heartbeat = types.SimpleNamespace(status=None, msg=None)
-    await Manual().check(monitor, heartbeat)
-    assert heartbeat.status == 2
-    assert "No status" in heartbeat.msg
-
 
 @pytest.mark.asyncio
 async def test_http_monitor_not_accepted(monkeypatch):
@@ -214,3 +256,27 @@ async def test_ping_monitor_windows_output(monkeypatch):
     assert heartbeat.status == 1
     assert heartbeat.msg == "OK"
     assert heartbeat.ping == 14.0
+
+
+@pytest.mark.asyncio
+async def test_port_monitor_open_and_closed():
+    from server.monitor_types.port import Port
+
+    server = await asyncio.start_server(lambda r, w: w.close(), "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    hb = types.SimpleNamespace(status=None, msg=None, ping=None)
+    await Port().check(types.SimpleNamespace(hostname="127.0.0.1", port=port), hb)
+    assert hb.status == 1
+    server.close()
+    await server.wait_closed()
+    await Port().check(types.SimpleNamespace(hostname="127.0.0.1", port=port), hb)
+    assert hb.status == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status,expected,msg", [(None, 2, "No status"), (1, 1, "Up"), (0, 0, "Down")])
+async def test_manual_monitor(status, expected, msg):
+    heartbeat = types.SimpleNamespace(status=None, msg=None)
+    await Manual().check(types.SimpleNamespace(manual_status=status), heartbeat)
+    assert heartbeat.status == expected
+    assert msg in heartbeat.msg

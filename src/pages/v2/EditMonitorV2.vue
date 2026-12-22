@@ -38,7 +38,7 @@
             <div class="unsupported-body">
                 <h2>this type isn't editable yet</h2>
                 <p>
-                    Editing monitors of type <strong>{{ monitor.type }}</strong> isn't wired up here yet — HTTP, port, ping, and push are covered today; the rest land as we go.
+                    Editing monitors of type <strong>{{ monitor.type }}</strong> isn't wired up here yet. HTTP, port, ping, and push are covered today; the rest land as we go.
                 </p>
                 <router-link :to="`/dashboard/${monitor.id}`" class="action">
                     ← back to monitor
@@ -103,8 +103,9 @@ import ConfirmV2 from "./ConfirmV2.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import MonitorFields from "./MonitorFields.vue";
+import { EXTRA_TYPES, typeFieldsValid, typeFormFields, typePayload } from "./monitor-type-fields.js";
 
-const SUPPORTED_TYPES = new Set([ "http", "port", "ping", "push" ]);
+const SUPPORTED_TYPES = new Set([ "http", "port", "ping", "push", ...EXTRA_TYPES ]);
 const STATUS_WORD = {
     1: "up",
     0: "down",
@@ -112,7 +113,7 @@ const STATUS_WORD = {
     3: "maintenance",
 };
 
-// Same parsing rule as MonitorFields uses on input — we re-parse on
+// Same parsing rule as MonitorFields uses on input, we re-parse on
 // save because the form holds the raw textarea string, not the parsed
 // dict the backend expects.
 /**
@@ -161,6 +162,10 @@ export default {
     data() {
         return {
             form: this.emptyForm(),
+            // Full record from GET /monitor/{id}: the dashboard list omits
+            // secrets (headers, basic-auth, push token), so editing from it
+            // would save them back as empty.
+            detail: null,
             initialSnapshot: null,
             initialTagAssignments: [],
             saving: false,
@@ -174,7 +179,7 @@ export default {
             return Number(this.$route.params.id);
         },
         monitor() {
-            return this.$root.monitorList?.[this.monitorId] || null;
+            return this.detail;
         },
         supportedType() {
             return this.monitor && SUPPORTED_TYPES.has(this.monitor.type);
@@ -217,7 +222,7 @@ export default {
                 case "push":
                     return true;
                 default:
-                    return false;
+                    return typeFieldsValid(this.form);
             }
         },
         isDirty() {
@@ -230,14 +235,19 @@ export default {
     watch: {
         monitorId: {
             immediate: true,
-            handler() {
-                this.hydrateFromMonitor();
+            async handler(id) {
+                this.detail = null;
+                this.initialSnapshot = null;
+                try {
+                    const res = await this.$root.getMonitor(id);
+                    if (id === this.monitorId) {
+                        this.detail = res?.monitor || null;
+                        this.hydrateFromMonitor();
+                    }
+                } catch (e) {
+                    this.error = e?.response?.data?.detail || e?.message || "could not load monitor";
+                }
             },
-        },
-        "monitor.id"(id) {
-            if (id != null && !this.initialSnapshot) {
-                this.hydrateFromMonitor();
-            }
         },
     },
     methods: {
@@ -268,6 +278,7 @@ export default {
                 customCaIssuer: null,
                 customCaSha256: null,
                 type: "http",
+                ...typeFormFields(),
             };
         },
         hydrateFromMonitor() {
@@ -327,6 +338,7 @@ export default {
                 customCaIssuer: m.customCaIssuer ?? m.custom_ca_issuer ?? null,
                 customCaSha256: m.customCaSha256 ?? m.custom_ca_sha256 ?? null,
                 type: m.type,
+                ...typeFormFields(m),
             };
             this.initialSnapshot = JSON.stringify(this.form);
             this.error = null;
@@ -343,7 +355,7 @@ export default {
             base.active = !!f.active;
             base.parent = f.parent || null;
             base.notificationIDList = [ ...f.notificationIDList ];
-            // Slow-response alert config — null threshold disables it.
+            // Slow-response alert config, null threshold disables it.
             base.slowResponseThresholdMs = f.slowResponseThresholdMs
                 && f.slowResponseThresholdMs > 0
                 ? f.slowResponseThresholdMs
@@ -376,6 +388,9 @@ export default {
             } else if (m.type === "ping") {
                 base.hostname = f.hostname.trim();
                 base.maxretries = f.maxretries;
+            } else if (m.type !== "push") {
+                base.maxretries = f.maxretries;
+                Object.assign(base, typePayload(f));
             }
             return base;
         },

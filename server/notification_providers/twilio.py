@@ -10,7 +10,7 @@ from server.notifications.message_formatter import build_status_message
 _API_BASE = "https://api.twilio.com/2010-04-01"
 
 
-# Plain-text status tag used on the SMS body. We avoid emoji here — they
+# Plain-text status tag used on the SMS body. We avoid emoji here, they
 # trigger UCS-2 encoding on most carriers, halving the per-segment char
 # budget (and Twilio bills per segment).
 _STATUS_TAG = {
@@ -43,7 +43,7 @@ def _build_sms_body(fmt: Dict, event: str) -> str:
         parts.append(fmt["error_msg"])
     elif fmt["response_ms"] is not None:
         parts.append(f"{fmt['response_ms']}ms")
-    return " — ".join(parts)
+    return ": ".join(parts)
 
 
 class TwilioProvider(NotificationProvider):

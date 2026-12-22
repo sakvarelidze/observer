@@ -11,7 +11,7 @@
             <div class="block-body block-row">
                 <div class="row-text">
                     <span class="row-label">signed in as</span>
-                    <span class="row-value mono">{{ $root.username || "—" }}</span>
+                    <span class="row-value mono">{{ $root.username || "-" }}</span>
                 </div>
                 <button type="button" class="action danger-outline" @click="onLogout">
                     <font-awesome-icon icon="sign-out-alt" />
@@ -405,7 +405,7 @@ export default {
             } catch (e) {
                 const detail = e?.response?.data?.detail || e?.message;
                 if (detail === "invalidTwoFAToken") {
-                    this.enableFlow.error = "code didn't match — try again with a fresh one";
+                    this.enableFlow.error = "code didn't match. try again with a fresh one";
                 } else {
                     this.enableFlow.error = detail || "could not enable 2FA";
                 }

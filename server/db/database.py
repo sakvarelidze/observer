@@ -2,10 +2,14 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
-from sqlalchemy import select, text
+from sqlalchemy import inspect, select, text
+from sqlalchemy.schema import CreateColumn
 import json
+import logging
 import os
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 engine = None
 async_session_maker = None
@@ -34,7 +38,7 @@ def resolve_database_url() -> str:
             if cfg.get("url"):
                 return cfg["url"]
         except Exception:
-            # Corrupt config file — log via print and fall through to
+            # Corrupt config file, log via print and fall through to
             # bootstrap so the wizard can rewrite it.
             print(f"WARN: db.config.json is unreadable: {DB_CONFIG_PATH}")
 
@@ -42,7 +46,7 @@ def resolve_database_url() -> str:
 
 
 def is_bootstrap_database() -> bool:
-    """True iff the active engine is the throwaway bootstrap SQLite —
+    """True iff the active engine is the throwaway bootstrap SQLite,
     i.e. neither env var nor config file points anywhere real, and the
     server is running so it can serve the database-setup wizard."""
     if os.getenv("DATABASE_URL"):
@@ -79,7 +83,7 @@ def _ensure_sqlite_parent_dir(database_url: str) -> None:
 
 def write_database_config(database_url: str) -> None:
     """Persist a chosen URL so future starts pick it up. The file
-    contains the DB password — restrict permissions to 0600 on POSIX."""
+    contains the DB password, restrict permissions to 0600 on POSIX."""
     DB_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp = DB_CONFIG_PATH.with_suffix(".json.tmp")
     with open(tmp, "w") as f:
@@ -99,7 +103,7 @@ async def init_db(database_url: str | None = None):
     flow when the user picks an engine). Otherwise resolves via env
     var → config file → bootstrap fallback.
 
-    The legacy Kuma schema migration only runs on SQLite — those legacy
+    The legacy Kuma schema migration only runs on SQLite, those legacy
     databases never existed on Postgres or MySQL because Observer's
     rewrite of the backend is the first version to support them.
     """
@@ -109,7 +113,7 @@ async def init_db(database_url: str | None = None):
         database_url = resolve_database_url()
 
     # SQLite refuses to open a file whose parent directory doesn't exist
-    # — and on a fresh checkout there's no `data/` yet. Make the parent
+    #, and on a fresh checkout there's no `data/` yet. Make the parent
     # before handing the URL to the driver. No-op for in-memory or for
     # non-sqlite engines.
     _ensure_sqlite_parent_dir(database_url)
@@ -137,8 +141,8 @@ async def init_db(database_url: str | None = None):
                 # SQLite path needs renames-before-create and ALTERs-after.
                 await _sqlite_legacy_migration(conn)
             else:
-                # Postgres / MySQL: clean schema, create_all is enough.
                 await conn.run_sync(Base.metadata.create_all)
+            await conn.run_sync(add_missing_columns)
 
         async with async_session_maker() as session:
             seed_demo = os.getenv("DB_SEED") and not os.getenv("PYTEST_CURRENT_TEST")
@@ -186,9 +190,37 @@ async def init_db(database_url: str | None = None):
     await _init()
 
 
+def add_missing_columns(sync_conn) -> None:
+    """Add model columns that an existing table lacks, on every backend.
+
+    create_all only creates missing tables, so without this a column added
+    to models.py breaks every existing Postgres/MySQL install. Renames, type
+    changes and data fixes still need explicit code.
+    """
+    insp = inspect(sync_conn)
+    quote = sync_conn.dialect.identifier_preparer.quote
+    for table in Base.metadata.sorted_tables:
+        if not insp.has_table(table.name):
+            continue
+        existing = {c["name"] for c in insp.get_columns(table.name)}
+        for col in table.columns:
+            if col.name in existing:
+                continue
+            if not col.nullable and col.server_default is None:
+                # Existing rows would violate NOT NULL; needs a backfill.
+                logger.warning(
+                    "Cannot auto-add NOT NULL column %s.%s without a server_default",
+                    table.name,
+                    col.name,
+                )
+                continue
+            ddl = CreateColumn(col).compile(dialect=sync_conn.dialect)
+            sync_conn.execute(text(f"ALTER TABLE {quote(table.name)} ADD COLUMN {ddl}"))
+
+
 async def _sqlite_legacy_migration(conn):
     """Bring an existing SQLite database from the original Node.js Kuma
-    layout up to the current schema. Only relevant for SQLite — the
+    layout up to the current schema. Only relevant for SQLite, the
     Postgres/MySQL backends are new with the Python rewrite and start
     from a clean schema via Base.metadata.create_all.
     """
@@ -212,7 +244,7 @@ async def _sqlite_legacy_migration(conn):
     if "proxy" in tables and "proxies" not in tables:
         await conn.execute(text("ALTER TABLE proxy RENAME TO proxies"))
 
-    # Bring the schema up to current — creates any missing tables but
+    # Bring the schema up to current, creates any missing tables but
     # doesn't ALTER existing ones; the column-by-column ALTER block
     # below handles that.
     await conn.run_sync(Base.metadata.create_all)

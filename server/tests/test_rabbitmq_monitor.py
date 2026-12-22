@@ -31,9 +31,10 @@ class DummyClient:
     async def __aexit__(self, exc_type, exc, tb):
         return None
 
-    async def get(self, url, headers=None, follow_redirects=False, validate_status=None):
+    async def get(self, url, headers=None, follow_redirects=False, auth=None):
         self.last_url = url
         self.last_headers = headers
+        self.last_auth = auth
         self.requests.append({"url": url, "headers": headers})
         if not self._responses:
             raise RuntimeError("No more dummy responses")
@@ -65,25 +66,25 @@ def dummy_clients(monkeypatch):
 async def test_rabbitmq_monitor_success(dummy_clients):
     clients = dummy_clients([[DummyResponse(200, {})]])
     monitor = types.SimpleNamespace(
-        rabbitmqNodes=json.dumps(["http://rabbit.local:15672"]),
-        rabbitmqUsername="guest",
-        rabbitmqPassword="guest",
+        rabbitmq_nodes=["http://rabbit.local:15672"],
+        rabbitmq_username="guest",
+        rabbitmq_password="guest",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
     await Rabbitmq().check(monitor, hb)
     assert hb.status == 1
     assert hb.msg == "OK"
     assert clients[0].last_url == "http://rabbit.local:15672/api/health/checks/alarms/"
-    assert clients[0].last_headers["Authorization"].startswith("Basic ")
+    assert clients[0].last_auth == ("guest", "guest")
 
 
 @pytest.mark.asyncio
 async def test_rabbitmq_monitor_503_reason(dummy_clients):
     dummy_clients([[DummyResponse(503, {"reason": "resource alarm"})]])
     monitor = types.SimpleNamespace(
-        rabbitmqNodes=json.dumps(["http://rabbit.local:15672/"]),
-        rabbitmqUsername="u",
-        rabbitmqPassword="p",
+        rabbitmq_nodes=["http://rabbit.local:15672/"],
+        rabbitmq_username="u",
+        rabbitmq_password="p",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
     await Rabbitmq().check(monitor, hb)
@@ -100,9 +101,9 @@ async def test_rabbitmq_monitor_falls_through_to_second_node(dummy_clients):
         ]
     )
     monitor = types.SimpleNamespace(
-        rabbitmqNodes=json.dumps(["http://a:15672", "http://b:15672"]),
-        rabbitmqUsername="u",
-        rabbitmqPassword="p",
+        rabbitmq_nodes=["http://a:15672", "http://b:15672"],
+        rabbitmq_username="u",
+        rabbitmq_password="p",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
     await Rabbitmq().check(monitor, hb)
@@ -114,13 +115,13 @@ async def test_rabbitmq_monitor_falls_through_to_second_node(dummy_clients):
 @pytest.mark.asyncio
 async def test_rabbitmq_monitor_missing_nodes():
     monitor = types.SimpleNamespace(
-        rabbitmqNodes="[]",
-        rabbitmqUsername="",
-        rabbitmqPassword="",
+        rabbitmq_nodes=[],
+        rabbitmq_username="",
+        rabbitmq_password="",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
-    with pytest.raises(ValueError):
-        await Rabbitmq().check(monitor, hb)
+    await Rabbitmq().check(monitor, hb)
+    assert hb.status == 0
 
 
 @pytest.mark.asyncio
@@ -137,9 +138,9 @@ async def test_rabbitmq_monitor_connection_failure(monkeypatch):
 
     monkeypatch.setattr(rabbitmq_mod.httpx, "AsyncClient", failing_factory)
     monitor = types.SimpleNamespace(
-        rabbitmqNodes=json.dumps(["http://rabbit.local:15672"]),
-        rabbitmqUsername="u",
-        rabbitmqPassword="p",
+        rabbitmq_nodes=["http://rabbit.local:15672"],
+        rabbitmq_username="u",
+        rabbitmq_password="p",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
     await Rabbitmq().check(monitor, hb)

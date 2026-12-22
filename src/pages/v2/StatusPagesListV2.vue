@@ -81,7 +81,7 @@
                     <font-awesome-icon icon="rectangle-list" />
                 </span>
                 <p class="empty-title">No status pages yet</p>
-                <p class="empty-sub">Create one and pick which monitors to show — visitors get a clean public view of system health.</p>
+                <p class="empty-sub">Create one and pick which monitors to show. visitors get a clean public view of system health.</p>
                 <router-link to="/status-pages/new" class="action primary">
                     <font-awesome-icon icon="plus" />
                     <span>create your first page</span>

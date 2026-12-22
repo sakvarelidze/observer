@@ -13,7 +13,7 @@ class CloudflaredManager:
     def __init__(self) -> None:
         self.process: Process | None = None
         self.token: Optional[str] = None
-        # Lazy-init the Lock — asyncio.Lock() in Python 3.9 calls
+        # Lazy-init the Lock, asyncio.Lock() in Python 3.9 calls
         # events.get_event_loop() at construction, which raises if no
         # loop exists yet. CloudflaredManager() is constructed
         # synchronously inside create_app() (before the FastAPI lifespan

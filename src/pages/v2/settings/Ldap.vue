@@ -41,7 +41,7 @@
                     placeholder="uid={username},ou=people,dc=example,dc=com"
                     autocomplete="off"
                 >
-                <span class="field-help">user binding template — <code>{username}</code> is replaced with whatever the user types into the login form.</span>
+                <span class="field-help">user binding template. <code>{username}</code> is replaced with whatever the user types into the login form.</span>
             </label>
 
             <footer class="form-foot">

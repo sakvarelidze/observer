@@ -62,6 +62,110 @@
             >
         </label>
 
+        <template v-if="form.type === 'mongodb'">
+            <label class="field">
+                <span class="field-label">connection string <span class="req">*</span></span>
+                <input
+                    v-model="form.databaseConnectionString"
+                    type="text"
+                    class="input"
+                    required
+                    autocomplete="off"
+                    placeholder="mongodb://user:password@host:27017/db"
+                >
+            </label>
+            <label class="field">
+                <span class="field-label">command</span>
+                <input v-model="form.databaseQuery" type="text" class="input" placeholder="{&quot;ping&quot;: 1}">
+                <span class="field-help">a JSON database command. leave empty to send a ping.</span>
+            </label>
+        </template>
+
+        <template v-if="form.type === 'rabbitmq'">
+            <label class="field">
+                <span class="field-label">nodes <span class="req">*</span></span>
+                <textarea
+                    v-model="form.rabbitmqNodesText"
+                    class="input textarea code-textarea"
+                    rows="2"
+                    placeholder="http://rabbit-1:15672"
+                ></textarea>
+                <span class="field-help">management API URLs, one per line. up when any node reports no alarms.</span>
+            </label>
+            <div class="field-row">
+                <label class="field flex-1">
+                    <span class="field-label">username</span>
+                    <input v-model="form.rabbitmqUsername" type="text" class="input" autocomplete="off">
+                </label>
+                <label class="field flex-1">
+                    <span class="field-label">password</span>
+                    <input v-model="form.rabbitmqPassword" type="password" class="input" autocomplete="new-password">
+                </label>
+            </div>
+        </template>
+
+        <template v-if="form.type === 'snmp'">
+            <div class="field-row">
+                <label class="field flex-2">
+                    <span class="field-label">hostname <span class="req">*</span></span>
+                    <input v-model="form.hostname" type="text" class="input" required placeholder="192.0.2.1">
+                </label>
+                <label class="field">
+                    <span class="field-label">port <span class="req">*</span></span>
+                    <input v-model.number="form.port" type="number" class="input" min="1" max="65535" required>
+                </label>
+            </div>
+            <div class="field-row">
+                <label class="field flex-2">
+                    <span class="field-label">OID <span class="req">*</span></span>
+                    <input v-model="form.snmpOid" type="text" class="input" required placeholder="1.3.6.1.2.1.1.3.0">
+                </label>
+                <label class="field flex-1">
+                    <span class="field-label">community</span>
+                    <input v-model="form.snmpCommunity" type="password" class="input" autocomplete="new-password">
+                </label>
+            </div>
+        </template>
+
+        <div v-if="form.type === 'mongodb' || form.type === 'snmp'" class="field-row">
+            <label v-if="form.type === 'mongodb'" class="field flex-2">
+                <span class="field-label">result path</span>
+                <input v-model="form.jsonPath" type="text" class="input" placeholder="ok">
+            </label>
+            <label class="field">
+                <span class="field-label">condition</span>
+                <select v-model="form.jsonPathOperator" class="input">
+                    <option v-for="op in JSON_OPERATORS" :key="op" :value="op">{{ op }}</option>
+                </select>
+            </label>
+            <label class="field flex-1">
+                <span class="field-label">expected value</span>
+                <input v-model="form.expectedValue" type="text" class="input" placeholder="leave empty to skip">
+            </label>
+        </div>
+
+        <div v-if="form.type === 'manual'" class="field">
+            <span class="field-label">status</span>
+            <div class="seg" role="radiogroup" aria-label="Manual status">
+                <button
+                    v-for="opt in MANUAL_STATUSES"
+                    :key="opt.label"
+                    type="button"
+                    class="seg-option"
+                    :class="{ active: form.manualStatus === opt.value }"
+                    role="radio"
+                    :aria-checked="form.manualStatus === opt.value ? 'true' : 'false'"
+                    @click="form.manualStatus = opt.value"
+                >
+                    <span class="seg-dot" :class="opt.tone"></span>
+                    <span class="seg-body">
+                        <span class="seg-title">{{ opt.label }}</span>
+                        <span class="seg-help">{{ opt.help }}</span>
+                    </span>
+                </button>
+            </div>
+        </div>
+
         <!-- Push URL panel (edit only, when monitor has a token) -->
         <div v-if="mode === 'edit' && form.type === 'push' && pushUrl" class="push-token">
             <span class="field-label">push url</span>
@@ -77,12 +181,12 @@
                     <span>{{ copied ? "copied" : "copy" }}</span>
                 </button>
             </div>
-            <p class="push-help">your application sends GET requests to this URL on its own schedule. interval below is the expected period — we mark the monitor down if no push arrives in time.</p>
+            <p class="push-help">your application sends GET requests to this URL on its own schedule. interval below is the expected period. we mark the monitor down if no push arrives in time.</p>
         </div>
 
-        <!-- Push info (create only — token doesn't exist yet) -->
+        <!-- Push info (create only, token doesn't exist yet) -->
         <div v-if="mode === 'create' && form.type === 'push'" class="push-info">
-            <p class="push-info-line">push monitors receive heartbeats from your application — no probe is sent.</p>
+            <p class="push-info-line">push monitors receive heartbeats from your application. no probe is sent.</p>
             <p class="push-info-line">we'll generate the push URL after creation.</p>
         </div>
 
@@ -101,7 +205,7 @@
                     <span class="input-suffix">seconds</span>
                 </span>
             </label>
-            <label v-if="form.type !== 'push'" class="field flex-1">
+            <label v-if="probed" class="field flex-1">
                 <span class="field-label">max retries</span>
                 <input
                     v-model.number="form.maxretries"
@@ -113,7 +217,7 @@
         </div>
 
         <!-- Slow-response alert -->
-        <div v-if="form.type !== 'push'" class="field-row">
+        <div v-if="probed" class="field-row">
             <label class="field flex-1">
                 <span class="field-label">slow-alert threshold</span>
                 <span class="input-wrap">
@@ -236,7 +340,7 @@
                 <span class="section-divider-label">TLS</span>
             </div>
 
-            <!-- Full 3-way mode (edit) — supports presented_ca pinning -->
+            <!-- Full 3-way mode (edit), supports presented_ca pinning -->
             <div v-if="tlsMode === 'full'" class="field">
                 <span class="field-label">verification</span>
                 <div class="seg" role="radiogroup" aria-label="TLS verification mode">
@@ -297,19 +401,19 @@
                 </header>
                 <dl class="trust-grid">
                     <dt>subject</dt>
-                    <dd>{{ form.customCaSubject || "—" }}</dd>
+                    <dd>{{ form.customCaSubject || "-" }}</dd>
                     <dt>issuer</dt>
-                    <dd>{{ form.customCaIssuer || "—" }}</dd>
+                    <dd>{{ form.customCaIssuer || "-" }}</dd>
                     <dt>sha-256</dt>
                     <dd class="mono">{{ form.customCaSha256 }}</dd>
                 </dl>
             </div>
 
-            <!-- Simple 2-way toggle (create) — no pinning UI -->
+            <!-- Simple 2-way toggle (create), no pinning UI -->
             <div v-if="tlsMode === 'simple'" class="field row-toggle">
                 <div class="toggle-text">
                     <span class="field-label">ignore TLS errors</span>
-                    <span class="field-help">skip certificate verification — useful for self-signed dev environments, dangerous in prod.</span>
+                    <span class="field-help">skip certificate verification. useful for self-signed dev environments, dangerous in prod.</span>
                 </div>
                 <button
                     type="button"
@@ -369,7 +473,7 @@
             <span class="field-label">monitor group</span>
             <div class="select-with-action">
                 <select v-model.number="form.parent" class="input">
-                    <option :value="null">— no group —</option>
+                    <option :value="null">(no group)</option>
                     <option v-for="g in groupOptions" :key="g.id" :value="g.id">
                         {{ g.name }}
                     </option>
@@ -587,7 +691,7 @@
 
 <script>
 // MonitorFields intentionally mutates the parent's reactive `form` object
-// to keep the API ergonomic — Vue 3 reactivity propagates property
+// to keep the API ergonomic, Vue 3 reactivity propagates property
 // mutations on shared object references, so a v-model-per-field roundtrip
 // would be both noisier and slower. Disable the rule file-wide rather
 // than per-line.
@@ -700,7 +804,7 @@ export const NOTIF_PROVIDERS = [
 export default {
     name: "MonitorFields",
     props: {
-        // The form state. Mutated in place — the parent owns the object,
+        // The form state. Mutated in place, the parent owns the object,
         // we just write into its fields. Vue 3 reactivity propagates the
         // changes without needing a v-model emit per keystroke.
         form: {
@@ -754,9 +858,28 @@ export default {
             tlsTrustError: null,
             copied: false,
             copiedTimer: null,
+            JSON_OPERATORS: [ "==", "!=", "contains", ">", ">=", "<", "<=" ],
+            MANUAL_STATUSES: [
+                { value: 1,
+                    label: "up",
+                    help: "the service is working.",
+                    tone: "tone-up" },
+                { value: 0,
+                    label: "down",
+                    help: "the service is broken.",
+                    tone: "tone-down" },
+                { value: null,
+                    label: "pending",
+                    help: "no status set yet.",
+                    tone: "" },
+            ],
         };
     },
     computed: {
+        // Push and manual monitors never run a probe, so retries and slow alerts don't apply.
+        probed() {
+            return ![ "push", "manual" ].includes(this.form.type);
+        },
         bodyAllowed() {
             return this.form.type === "http"
                 && [ "POST", "PUT", "PATCH", "DELETE" ].includes(this.form.method);
@@ -1265,6 +1388,7 @@ export default {
     padding: 0;
 
     .toggle-track {
+        box-sizing: border-box;
         position: relative;
         width: 38px;
         height: 22px;

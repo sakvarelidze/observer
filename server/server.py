@@ -2,7 +2,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import argparse
 import os
@@ -24,6 +24,8 @@ from sqlalchemy.orm import selectinload
 from server.settings import DEFAULT_INTERVAL_SECONDS, MIN_INTERVAL_SECONDS
 import asyncio
 import json
+import traceback
+from zoneinfo import ZoneInfo
 from contextlib import asynccontextmanager
 from fastapi_utils.tasks import repeat_every
 import datetime
@@ -45,7 +47,7 @@ RUNNER_TICK_SECONDS = int(
     os.getenv("RUNNER_TICK_SECONDS", os.getenv("MONITOR_RUNNER_INTERVAL", "5"))
 )
 
-# Heartbeat retention prune cadence. Hourly is plenty — nothing about the
+# Heartbeat retention prune cadence. Hourly is plenty, nothing about the
 # database becomes urgent over a single hour, and the user-configured
 # `keepDataPeriodDays` is in days.
 HEARTBEAT_PRUNE_INTERVAL_SECONDS = int(
@@ -67,7 +69,7 @@ def _dispatch_notification_async(
 ) -> None:
     """Fire-and-forget a single notification send.
 
-    Decouples webhook latency from the monitor runner's tick — a slow
+    Decouples webhook latency from the monitor runner's tick, a slow
     Slack/Discord/Telegram receiver no longer delays the next probe.
     Exceptions are caught and logged inside the task so the runner keeps
     going regardless.
@@ -91,17 +93,93 @@ def _dispatch_notification_async(
     task.add_done_callback(_pending_notification_tasks.discard)
 
 
+# Upper bound for one whole check (request, TLS fallback, cert probe). The
+# tick awaits every due check, so an unbounded one would stall all monitors.
+PROBE_TIMEOUT_SECONDS = 30
+
+
+def _monitor_payload(m) -> dict:
+    return {
+        "id": m.id,
+        "name": m.name,
+        "url": m.url,
+        "hostname": m.hostname,
+        "port": m.port,
+        "type": m.type,
+    }
+
+
+async def _notification_targets(session, monitor_id: int) -> list:
+    """Active channels attached to the monitor, plus active default channels."""
+    res = await session.execute(
+        select(models.Notification)
+        .join(
+            models.MonitorNotification,
+            models.Notification.id == models.MonitorNotification.notification_id,
+        )
+        .where(
+            models.MonitorNotification.monitor_id == monitor_id,
+            models.Notification.active == True,
+        )
+    )
+    targets = list(res.scalars().unique().all())
+    res_def = await session.execute(
+        select(models.Notification).where(
+            models.Notification.is_default == True,
+            models.Notification.active == True,
+        )
+    )
+    seen = {n.id for n in targets}
+    targets.extend(n for n in res_def.scalars().all() if n.id not in seen)
+    return targets
+
+
+async def notify_monitor(session, m, message: str, heartbeat_data: dict) -> None:
+    payload = _monitor_payload(m)
+    for notif in await _notification_targets(session, m.id):
+        _dispatch_notification_async(notif, message, payload, heartbeat_data)
+
+
+def _apply_retries(m, last, hb) -> None:
+    """Hold a failed check as PENDING (status 2) until the monitor has failed
+    more than `maxretries` times in a row after being up."""
+    max_retries = int(getattr(m, "maxretries", 0) or 0)
+    if hb.status != 0 or max_retries <= 0 or last is None:
+        return
+    prev_retries = (last.retries or 0) if last.status == 2 else 0
+    was_up = last.status == 1 or (last.status == 2 and prev_retries > 0)
+    if was_up and prev_retries < max_retries:
+        hb.status = 2
+        hb.retries = prev_retries + 1
+
+
+def _status_event(last, hb):
+    """Return "up"/"down" when this beat changes the monitor's state, else None."""
+    if hb.status == 2:
+        return None
+    prev = None if last is None else last.status
+    if last is not None and last.status == 2 and (last.retries or 0) > 0:
+        prev = 1  # retrying a monitor that was up
+    if prev == hb.status:
+        return None
+    return "up" if hb.status == 1 else "down"
+
+
+def _log_task_exception(exc: BaseException) -> None:
+    traceback.print_exception(type(exc), exc, exc.__traceback__)
+
+
 async def _is_monitor_in_active_maintenance(session, monitor_id: int) -> bool:
     """Return True iff the monitor is currently inside an active maintenance window.
 
     Used by monitor_runner to suppress up/down and slow-response notifications
     while a planned maintenance is in effect. TLS expiry alerts are NOT
-    suppressed — they aren't about service availability and the user still
+    suppressed, they aren't about service availability and the user still
     needs to renew.
 
     Strategies fully evaluated: ``single`` (the standard "from X to Y" window).
     Strategies not yet evaluated: ``cron``, ``recurring-interval``,
-    ``recurring-weekday``, ``recurring-day-of-month`` — these require cron
+    ``recurring-weekday``, ``recurring-day-of-month``, these require cron
     parsing and per-tz recurrence math that we haven't wired up. They return
     False (no suppression) rather than risk silently muting real outages.
     """
@@ -117,43 +195,62 @@ async def _is_monitor_in_active_maintenance(session, monitor_id: int) -> bool:
     if not maintenances:
         return False
 
-    now = datetime.datetime.utcnow()
+    server_tz = "UTC"
+    tz_row = await session.execute(
+        select(models.Setting).where(models.Setting.key == "serverTimezone")
+    )
+    tz_setting = tz_row.scalar_one_or_none()
+    if tz_setting and tz_setting.value:
+        try:
+            server_tz = str(json.loads(tz_setting.value))
+        except ValueError:
+            server_tz = tz_setting.value
+
+    now = datetime.datetime.now(datetime.timezone.utc)
     for m in maintenances:
         try:
-            data = json.loads(m.data or "{}")
-        except (TypeError, ValueError):
-            continue
-        if not data.get("active", False):
-            continue
-        if data.get("strategy", "single") != "single":
-            # Recurring/cron strategies are not yet evaluated. Skip them
-            # rather than over-suppress.
-            continue
-        date_range = data.get("dateRange") or ["", ""]
-        if len(date_range) < 2 or not date_range[0] or not date_range[1]:
-            continue
-        try:
-            start = datetime.datetime.fromisoformat(date_range[0])
-            end = datetime.datetime.fromisoformat(date_range[1])
-        except (TypeError, ValueError):
-            continue
-        if start <= now <= end:
-            return True
+            if _maintenance_window_contains(m, now, server_tz):
+                return True
+        except Exception as exc:
+            # One malformed row must not stop the runner tick.
+            print(f"Skipping unreadable maintenance {m.id}: {exc!r}")
     return False
+
+
+def _maintenance_window_contains(m, now: datetime.datetime, server_tz: str) -> bool:
+    data = json.loads(m.data or "{}")
+    if not isinstance(data, dict) or not data.get("active", False):
+        return False
+    if data.get("strategy", "single") != "single":
+        # Recurring/cron strategies are not yet evaluated. Skip them
+        # rather than over-suppress.
+        return False
+    date_range = data.get("dateRange") or ["", ""]
+    if len(date_range) < 2 or not date_range[0] or not date_range[1]:
+        return False
+    # The editor sends wall-clock times (datetime-local) in the window's
+    # time zone, falling back to the server time zone setting.
+    zone = ZoneInfo(data.get("timezoneOption") or server_tz or "UTC")
+
+    def _parse(value: str) -> datetime.datetime:
+        dt = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=zone)
+
+    return _parse(date_range[0]) <= now <= _parse(date_range[1])
 
 
 async def _load_last_heartbeats(session, monitor_ids):
     """Return {monitor_id: latest Heartbeat} for the given monitor IDs.
 
     Replaces an N+1 loop (one SELECT per monitor) with a single greatest-
-    time-per-group query — the inner aggregate computes max(time) per
+    time-per-group query, the inner aggregate computes max(time) per
     monitor, and the outer SELECT pulls the matching Heartbeat row. The
     `ix_heartbeats_monitor_time` composite index covers both the
     aggregate and the join. With a 50-monitor fleet this drops the
     per-tick warmup from 50 round-trips to 1.
 
     Monitors with no heartbeats simply don't appear in the result;
-    callers should treat a missing key as "no prior heartbeat" — the
+    callers should treat a missing key as "no prior heartbeat", the
     same shape the old per-monitor SELECT returned via .first() = None.
     """
     if not monitor_ids:
@@ -181,7 +278,7 @@ async def _load_last_heartbeats(session, monitor_ids):
     rows = res.scalars().all()
 
     # Tie-break: if two heartbeats share an exact-microsecond time (rare
-    # but possible on fast probes), keep the one with the highest id —
+    # but possible on fast probes), keep the one with the highest id;
     # that's the most recent insert.
     out = {}
     for hb in rows:
@@ -216,7 +313,7 @@ async def _prune_old_heartbeats() -> int:
                 except (TypeError, ValueError):
                     days = DEFAULT_HEARTBEAT_RETENTION_DAYS
 
-        # Sanity guard — refuse to wipe everything on a bad value.
+        # Sanity guard, refuse to wipe everything on a bad value.
         if days < 1:
             return 0
 
@@ -226,6 +323,19 @@ async def _prune_old_heartbeats() -> int:
         )
         await session.commit()
         return result.rowcount or 0
+
+
+class SPAStaticFiles(StaticFiles):
+    """Serve index.html for client-side routes such as /settings/api-keys.
+    API paths keep their 404 so clients still see a JSON error."""
+
+    async def get_response(self, path: str, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404 or path.startswith("api/"):
+                raise
+            return await super().get_response("index.html", scope)
 
 
 class ConditionalProxyHeadersMiddleware:
@@ -248,9 +358,11 @@ class ConditionalProxyHeadersMiddleware:
 
         forwarded = headers.get("forwarded")
         client_host = None
+        # Use the entry closest to us: the one our proxy appended. Earlier
+        # entries are written by the client and can be anything.
         if forwarded:
-            first = forwarded.split(",", 1)[0]
-            parts = [p.strip() for p in first.split(";")]
+            nearest = forwarded.split(",")[-1]
+            parts = [p.strip() for p in nearest.split(";")]
             for part in parts:
                 if part.lower().startswith("for="):
                     client_host = part.split("=", 1)[1].strip("\"")
@@ -258,7 +370,7 @@ class ConditionalProxyHeadersMiddleware:
         if not client_host:
             xff = headers.get("x-forwarded-for")
             if xff:
-                client_host = xff.split(",")[0].strip()
+                client_host = xff.split(",")[-1].strip()
 
         if client_host:
             if client_host.startswith("[") and "]" in client_host:
@@ -294,12 +406,12 @@ class ConditionalProxyHeadersMiddleware:
 def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        # Forward-references to functions defined later in create_app —
+        # Forward-references to functions defined later in create_app:
         # Python resolves them at call time, by which point the closure
         # bindings exist. monitor_runner self-schedules via @repeat_every,
         # so awaiting it once kicks off the background loop.
         await init_database()
-        # Skip the rest of startup if we're on the bootstrap DB — there's
+        # Skip the rest of startup if we're on the bootstrap DB, there's
         # no real schema to read from yet, and the runner / pruner would
         # just churn against the throwaway SQLite. They get spun up after
         # the wizard swaps in the real DB (see /api/setup-database).
@@ -321,7 +433,7 @@ def create_app() -> FastAPI:
     app.state.cloudflared = CloudflaredManager()
     app.state.needs_db_setup = False
     # Expose for the setup-database endpoint to call after a successful
-    # save — flipping the flag and (re-)kicking the background workers.
+    # save, flipping the flag and (re-)kicking the background workers.
     app.state.start_background_workers = None
 
     async def init_database():
@@ -349,7 +461,7 @@ def create_app() -> FastAPI:
             else:
                 app.state.trust_proxy_enabled = False
 
-            # searchEngineIndex flag — drives the X-Robots-Tag: noindex
+            # searchEngineIndex flag, drives the X-Robots-Tag: noindex
             # header on served HTML. Absent → discouraged.
             res = await session.execute(
                 select(models.Setting).where(
@@ -386,7 +498,8 @@ def create_app() -> FastAPI:
     # bootstrap it requires authentication like any other endpoint.
     BOOTSTRAP_ONLY_PATHS = {"/api/setup-database/test"}
     # Path-prefix exemptions (badges live under /api/badges/<id>.svg).
-    PUBLIC_PATH_PREFIXES = ("/api/badges/",)
+    # The push token in the path is the credential for /api/push/.
+    PUBLIC_PATH_PREFIXES = ("/api/badges/", "/api/push/")
 
     def _is_public_path(path: str) -> bool:
         if path in PUBLIC_PATHS or path.startswith(PUBLIC_PATH_PREFIXES):
@@ -396,6 +509,15 @@ def create_app() -> FastAPI:
         ):
             return True
         return False
+
+    # Accounts, API keys, settings changes and the tunnel are admin-only and
+    # never reachable with an API key.
+    ADMIN_PATH_PREFIXES = ("/api/users", "/api/api-keys", "/api/reverse-proxy")
+
+    def _is_admin_path(method: str, path: str) -> bool:
+        if path.startswith(ADMIN_PATH_PREFIXES):
+            return True
+        return path == "/api/settings" and method not in {"GET", "HEAD"}
 
     needs_setup: bool | None = None
 
@@ -448,21 +570,38 @@ def create_app() -> FastAPI:
                     if page and getattr(page, "public", True):
                         return await call_next(request)
 
+            admin_only = _is_admin_path(request.method, request.url.path)
             auth = request.headers.get("Authorization")
             if auth and auth.startswith("Bearer "):
                 token = auth[7:]
                 try:
-                    jwt.decode(token, api.JWT_SECRET, algorithms=[api.JWT_ALGORITHM])
-                    return await call_next(request)
+                    payload = jwt.decode(
+                        token, api.JWT_SECRET, algorithms=[api.JWT_ALGORITHM]
+                    )
                 except jwt.PyJWTError:
                     return JSONResponse(
                         status_code=401, content={"detail": "invalidToken"}
                     )
+                async with database.async_session_maker() as session:
+                    is_admin = await api.token_is_admin(session, payload)
+                if is_admin is None:
+                    return JSONResponse(
+                        status_code=401, content={"detail": "invalidToken"}
+                    )
+                if admin_only and not is_admin:
+                    return JSONResponse(
+                        status_code=403, content={"detail": "adminRequired"}
+                    )
+                return await call_next(request)
             required = "write" if request.method not in {"GET", "HEAD"} else "read"
             api_key = request.headers.get("X-API-Key")
             if not api_key:
                 return JSONResponse(
                     status_code=403, content={"detail": "missingAPIKey"}
+                )
+            if admin_only:
+                return JSONResponse(
+                    status_code=403, content={"detail": "adminRequired"}
                 )
             async with database.async_session_maker() as session:
                 try:
@@ -478,7 +617,7 @@ def create_app() -> FastAPI:
         """When search-engine indexing is discouraged, tag every served HTML
         document with `X-Robots-Tag: noindex`. The dashboard and the public
         status pages are the same client-rendered SPA shell, so a response
-        header is the reliable signal — crawlers honor it without having to
+        header is the reliable signal, crawlers honor it without having to
         execute the SPA, unlike a client-injected <meta> tag."""
         response = await call_next(request)
         if not getattr(request.app.state, "search_engine_index_enabled", False):
@@ -538,16 +677,15 @@ def create_app() -> FastAPI:
     # Serve the built frontend if available
     static_dir = Path(__file__).resolve().parent.parent / "dist"
     if static_dir.exists():
-        app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
-
-        @app.get("/{full_path:path}", include_in_schema=False)
-        async def spa_handler(full_path: str) -> FileResponse:
-            """Return index.html for any SPA route."""
-            return FileResponse(static_dir / "index.html")
+        app.mount("/", SPAStaticFiles(directory=static_dir, html=True), name="static")
 
     # Run a lightweight tick and only check monitors that are due.
     # A small tick (default 5s) ensures shorter intervals are honored without heavy load.
-    @repeat_every(seconds=RUNNER_TICK_SECONDS, wait_first=False)
+    @repeat_every(
+        seconds=RUNNER_TICK_SECONDS,
+        wait_first=False,
+        on_exception=_log_task_exception,
+    )
     async def monitor_runner() -> None:
         """Check all active monitors and store heartbeats."""
         async with database.async_session_maker() as session:
@@ -563,23 +701,26 @@ def create_app() -> FastAPI:
             results: list[tuple[models.Monitor, models.Heartbeat]] = []
 
             # Single greatest-time-per-group query instead of one per
-            # monitor — see _load_last_heartbeats for details.
+            # monitor, see _load_last_heartbeats for details.
             last_map = await _load_last_heartbeats(
                 session, [m.id for m in monitors]
             )
 
             for m in monitors:
                 # Passive monitors (push) deliver their own heartbeats via
-                # the /push endpoint — actively probing them here would
+                # the /push endpoint, actively probing them here would
                 # fall through to the HTTPMonitor default and clobber the
                 # pushed status with a spurious HTTP result every tick.
                 if not is_actively_probed(m.type):
                     continue
-                interval = max(
-                    int(getattr(m, "interval", DEFAULT_INTERVAL_SECONDS) or DEFAULT_INTERVAL_SECONDS),
-                    MIN_INTERVAL_SECONDS,
+                interval = int(
+                    getattr(m, "interval", DEFAULT_INTERVAL_SECONDS) or DEFAULT_INTERVAL_SECONDS
                 )
                 last = last_map.get(m.id)
+                retrying = last is not None and last.status == 2 and (last.retries or 0) > 0
+                if retrying and (m.retry_interval or 0) > 0:
+                    interval = int(m.retry_interval)
+                interval = max(interval, MIN_INTERVAL_SECONDS)
                 is_due = (last is None) or (
                     (now - last.time).total_seconds() >= interval
                 )
@@ -587,17 +728,13 @@ def create_app() -> FastAPI:
                     continue
 
                 hb = models.Heartbeat(monitor_id=m.id)
-                monitor_cls = monitor_types.get(m.type, HTTPMonitor)
-                tasks.append(monitor_cls().check(m, hb))
+                tasks.append(_probe(m, hb))
                 results.append((m, hb))
 
             if tasks:
                 # `return_exceptions=True` so a single misbehaving probe
-                # doesn't abort the whole tick — without this, gather
-                # re-raises on the first failure and every other monitor
-                # in this batch silently loses its heartbeat for the
-                # tick. Convert the failure into a DOWN heartbeat with
-                # the error message so the operator notices.
+                # doesn't abort the whole tick; the failure becomes a DOWN
+                # heartbeat with the error message so the operator notices.
                 gather_results = await asyncio.gather(
                     *tasks, return_exceptions=True
                 )
@@ -611,249 +748,119 @@ def create_app() -> FastAPI:
                         hb.ping = None
 
             for m, hb in results:
-                # Use the preloaded last heartbeat to detect status changes
                 last = last_map.get(m.id)
-                if last is None or last.status != hb.status:
+                _apply_retries(m, last, hb)
+                hb.event = _status_event(last, hb)
+                if hb.event:
                     hb.important = True
-                    # expose a simple event label for formatters
-                    hb.event = "up" if hb.status in (1, True) else "down"
                     session.add(
                         models.ImportantHeartbeat(monitor_id=m.id, message=hb.msg)
                     )
                 session.add(hb)
             await session.commit()
 
-            # Send certificate expiry notifications
+            # Each monitor's alerts are isolated: one failure must not drop
+            # the alerts of every monitor after it in this tick.
             for m, hb in results:
-                if not getattr(m, "expiry_notification", False):
-                    continue
-                if hb.cert_expire is None:
-                    continue
-                threshold = getattr(m, "cert_expiry_threshold_days", 14) or 14
-                if hb.cert_expire > threshold:
-                    continue
-
-                resend_ok = True
-                if m.last_cert_notified_at:
-                    resend_ok = (
-                        datetime.datetime.utcnow() - m.last_cert_notified_at
-                    ) >= datetime.timedelta(hours=24)
-
-                if (
-                    m.last_cert_notified_days is None
-                    or hb.cert_expire < m.last_cert_notified_days
-                    or resend_ok
-                ):
-                    res_notif = await session.execute(
-                        select(models.Notification)
-                        .join(
-                            models.MonitorNotification,
-                            models.Notification.id
-                            == models.MonitorNotification.notification_id,
-                        )
-                        .where(
-                            models.MonitorNotification.monitor_id == m.id,
-                            models.Notification.active == True,
-                        )
-                    )
-                    notifications = list(res_notif.scalars().unique().all())
-
-                    res_def = await session.execute(
-                        select(models.Notification).where(
-                            models.Notification.is_default == True,
-                            models.Notification.active == True,
-                        )
-                    )
-                    defs = res_def.scalars().all()
-                    seen = {n.id for n in notifications}
-                    notifications.extend([n for n in defs if n.id not in seen])
-
-                    msg = f"Certificate expires in {hb.cert_expire} days"
-                    monitor_data = {
-                        "id": m.id,
-                        "name": m.name,
-                        "url": m.url,
-                        "hostname": m.hostname,
-                        "port": m.port,
-                        "type": m.type,
-                    }
-                    heartbeat_data = hb.to_json()
-                    heartbeat_data["event"] = getattr(hb, "event", None)
-
-                    for notif in notifications:
-                        _dispatch_notification_async(
-                            notif, msg, monitor_data, heartbeat_data
-                        )
-
-                    m.last_cert_notified_days = hb.cert_expire
-                    m.last_cert_notified_at = datetime.datetime.utcnow()
-
-            await session.commit()
-
-            # Dispatch notifications for monitors with important heartbeats
-            for m, hb in results:
-                if not hb.important:
-                    continue
-                if await _is_monitor_in_active_maintenance(session, m.id):
-                    continue
-
-                res_notif = await session.execute(
-                    select(models.Notification)
-                    .join(
-                        models.MonitorNotification,
-                        models.Notification.id
-                        == models.MonitorNotification.notification_id,
-                    )
-                    .where(
-                        models.MonitorNotification.monitor_id == m.id,
-                        models.Notification.active == True,
-                    )
-                )
-                notifications = list(res_notif.scalars().unique().all())
-
-                res_def = await session.execute(
-                    select(models.Notification).where(
-                        models.Notification.is_default == True,
-                        models.Notification.active == True,
-                    )
-                )
-                defs = res_def.scalars().all()
-                seen = {n.id for n in notifications}
-                notifications.extend([n for n in defs if n.id not in seen])
-
-                monitor_data = {
-                    "id": m.id,
-                    "name": m.name,
-                    "url": m.url,
-                    "hostname": m.hostname,
-                    "port": m.port,
-                    "type": m.type,
-                }
-                heartbeat_data = hb.to_json()
-                heartbeat_data["event"] = getattr(hb, "event", None)
-
-                for notif in notifications:
-                    _dispatch_notification_async(
-                        notif, hb.msg, monitor_data, heartbeat_data
-                    )
-
-            # Slow-response detection. Independent of the up/down
-            # important-heartbeat path: a probe can be UP-but-slow,
-            # which doesn't flip `hb.important`. We track per-monitor
-            # state via Monitor.slow_alert_active so we don't re-fire
-            # on every slow probe in the same streak.
-            for m, hb in results:
-                threshold = getattr(m, "slow_response_threshold_ms", None)
-                if not threshold or threshold <= 0:
-                    continue
-
-                is_slow = (
-                    hb.status == 1
-                    and hb.ping is not None
-                    and hb.ping > threshold
-                )
-
-                if not is_slow:
-                    # Any non-slow probe (fast UP or DOWN) clears the
-                    # debounce so the next slow streak fires fresh.
-                    if m.slow_alert_active:
-                        m.slow_alert_active = False
-                        session.add(m)
-                    continue
-
-                # Already alerted for this slow streak — don't re-fire.
-                if getattr(m, "slow_alert_active", False):
-                    continue
-
-                if await _is_monitor_in_active_maintenance(session, m.id):
-                    continue
-
-                # Confirm the streak: this probe + the previous (N-1)
-                # probes must all be slow UPs. Pulling N-1 from the DB
-                # because the runner just inserted `hb` and we don't
-                # want to read-back-our-own-write.
-                consecutive_required = (
-                    getattr(m, "slow_response_consecutive", None) or 3
-                )
-                if consecutive_required < 1:
-                    consecutive_required = 1
-
-                if consecutive_required > 1:
-                    res_recent = await session.execute(
-                        select(models.Heartbeat)
-                        .where(
-                            models.Heartbeat.monitor_id == m.id,
-                            models.Heartbeat.id != hb.id,
-                        )
-                        .order_by(models.Heartbeat.time.desc())
-                        .limit(consecutive_required - 1)
-                    )
-                    recents = list(res_recent.scalars().all())
-                    if len(recents) < consecutive_required - 1:
-                        continue  # not enough history yet
-                    if not all(
-                        h.status == 1
-                        and h.ping is not None
-                        and h.ping > threshold
-                        for h in recents
+                try:
+                    await _send_cert_expiry_alert(session, m, hb)
+                    if hb.important and not await _is_monitor_in_active_maintenance(
+                        session, m.id
                     ):
-                        continue
+                        heartbeat_data = hb.to_json()
+                        heartbeat_data["event"] = hb.event
+                        await notify_monitor(session, m, hb.msg, heartbeat_data)
+                    await _check_slow_response(session, m, hb)
+                    await session.commit()
+                except Exception as exc:
+                    await session.rollback()
+                    print(f"Alerting for monitor {m.id} failed:")
+                    _log_task_exception(exc)
 
-                # Fire. Mark debounce + load notifications + dispatch.
-                m.slow_alert_active = True
-                session.add(m)
+    async def _probe(m, hb) -> None:
+        monitor_cls = monitor_types.get(m.type, HTTPMonitor)
+        try:
+            await asyncio.wait_for(monitor_cls().check(m, hb), PROBE_TIMEOUT_SECONDS)
+        except asyncio.TimeoutError:
+            hb.status = 0
+            hb.msg = f"Check timed out after {PROBE_TIMEOUT_SECONDS}s"
+            hb.ping = None
 
-                res_notif = await session.execute(
-                    select(models.Notification)
-                    .join(
-                        models.MonitorNotification,
-                        models.Notification.id
-                        == models.MonitorNotification.notification_id,
-                    )
-                    .where(
-                        models.MonitorNotification.monitor_id == m.id,
-                        models.Notification.active == True,
-                    )
+    async def _send_cert_expiry_alert(session, m, hb) -> None:
+        if not getattr(m, "expiry_notification", False) or hb.cert_expire is None:
+            return
+        threshold = getattr(m, "cert_expiry_threshold_days", 14) or 14
+        if hb.cert_expire > threshold:
+            return
+        resend_ok = True
+        if m.last_cert_notified_at:
+            resend_ok = (
+                datetime.datetime.utcnow() - m.last_cert_notified_at
+            ) >= datetime.timedelta(hours=24)
+        if not (
+            m.last_cert_notified_days is None
+            or hb.cert_expire < m.last_cert_notified_days
+            or resend_ok
+        ):
+            return
+        heartbeat_data = hb.to_json()
+        heartbeat_data["event"] = "cert_expiry"
+        await notify_monitor(
+            session, m, f"Certificate expires in {hb.cert_expire} days", heartbeat_data
+        )
+        m.last_cert_notified_days = hb.cert_expire
+        m.last_cert_notified_at = datetime.datetime.utcnow()
+
+    async def _check_slow_response(session, m, hb) -> None:
+        """Alert once per streak of consecutive slow UP probes; tracked via
+        Monitor.slow_alert_active so a streak doesn't re-fire every probe."""
+        threshold = getattr(m, "slow_response_threshold_ms", None)
+        if not threshold or threshold <= 0:
+            return
+        is_slow = hb.status == 1 and hb.ping is not None and hb.ping > threshold
+        if not is_slow:
+            # Any non-slow probe clears the debounce so the next streak fires fresh.
+            if m.slow_alert_active:
+                m.slow_alert_active = False
+            return
+        if getattr(m, "slow_alert_active", False):
+            return
+        if await _is_monitor_in_active_maintenance(session, m.id):
+            return
+        consecutive_required = max(
+            getattr(m, "slow_response_consecutive", None) or 3, 1
+        )
+        if consecutive_required > 1:
+            res_recent = await session.execute(
+                select(models.Heartbeat)
+                .where(
+                    models.Heartbeat.monitor_id == m.id,
+                    models.Heartbeat.id != hb.id,
                 )
-                notifications = list(res_notif.scalars().unique().all())
-                res_def = await session.execute(
-                    select(models.Notification).where(
-                        models.Notification.is_default == True,
-                        models.Notification.active == True,
-                    )
-                )
-                defs = res_def.scalars().all()
-                seen = {n.id for n in notifications}
-                notifications.extend([n for n in defs if n.id not in seen])
-
-                monitor_data = {
-                    "id": m.id,
-                    "name": m.name,
-                    "url": m.url,
-                    "hostname": m.hostname,
-                    "port": m.port,
-                    "type": m.type,
-                }
-                heartbeat_data = hb.to_json()
-                heartbeat_data["event"] = "slow"
-                heartbeat_data["threshold_ms"] = threshold
-
-                for notif in notifications:
-                    _dispatch_notification_async(
-                        notif,
-                        f"{m.name} responding slowly ({int(hb.ping)}ms)",
-                        monitor_data,
-                        heartbeat_data,
-                    )
-
-            # Persist the slow_alert_active flag changes from this tick.
-            await session.commit()
+                .order_by(models.Heartbeat.time.desc())
+                .limit(consecutive_required - 1)
+            )
+            recents = list(res_recent.scalars().all())
+            if len(recents) < consecutive_required - 1:
+                return  # not enough history yet
+            if not all(
+                h.status == 1 and h.ping is not None and h.ping > threshold
+                for h in recents
+            ):
+                return
+        m.slow_alert_active = True
+        heartbeat_data = hb.to_json()
+        heartbeat_data["event"] = "slow"
+        heartbeat_data["threshold_ms"] = threshold
+        await notify_monitor(
+            session, m, f"{m.name} responding slowly ({int(hb.ping)}ms)", heartbeat_data
+        )
 
     @repeat_every(seconds=HEARTBEAT_PRUNE_INTERVAL_SECONDS, wait_first=True)
     async def heartbeat_pruner() -> None:
         """Drop heartbeats older than the user-configured retention window.
 
-        Without this, the SQLite database grows unbounded — a 30-second
+        Without this, the SQLite database grows unbounded, a 30-second
         monitor accumulates ~1M rows/year. The frontend `Monitor History`
         settings page writes `keepDataPeriodDays`; we honor that here.
         """

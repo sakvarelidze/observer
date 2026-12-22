@@ -4,7 +4,7 @@
 // -----------------------------------------------------------------
 // Theme tokens. Defined globally on :root (cascading to every
 // component, including teleported overlays) so a single data-theme
-// attribute on <html> — set by the theme mixin — switches the whole
+// attribute on <html>, set by the theme mixin, switches the whole
 // app. Dark is the default; [data-theme="light"] overrides it.
 //
 // These were previously hardcoded (dark only) in the per-component
@@ -24,11 +24,11 @@
     --text-faint: hsl(0 0% 42%);
     --accent: hsl(142 71% 45%);
     // Control surfaces (toggle tracks, segmented controls, empty-state
-    // fills) — a notch above bg-hover; needs its own light value so it
+    // fills), a notch above bg-hover; needs its own light value so it
     // stays visible against a near-white page.
     --control: hsl(0 0% 14%);
     // Sticky-topbar fade (frosted gradient that lets content scroll under
-    // it) and decorative page-shell glow — both must follow the theme so
+    // it) and decorative page-shell glow, both must follow the theme so
     // they don't render as a dark veil over a light page.
     --topbar-fade: hsl(0 0% 5% / 0.82);
     --shell-tint: hsl(0 0% 12% / 0.7);
@@ -51,7 +51,7 @@
     --shell-tint: hsl(0 0% 50% / 0.05);
 }
 
-// Global background — every v2 page sets its own background, but the
+// Global background, every v2 page sets its own background, but the
 // html/body fallback prevents flashes of unstyled white during initial
 // load, route transitions, and overscroll. The earlier theme system
 // (body.dark / body.light + --bg-color: #ffffff on :root) used to apply
@@ -61,7 +61,7 @@
 html {
     background-color: var(--bg);
 
-    // Hide the main page scrollbar — content still scrolls, but the
+    // Hide the main page scrollbar, content still scrolls, but the
     // gutter on the right is gone. Inner scrollable elements (events
     // strip, command palette list, etc.) keep their own styled bars.
     scrollbar-width: none;
@@ -88,7 +88,7 @@ body {
     font-family: "Twemoji Country Flags", BlinkMacSystemFont, segoe ui, Roboto, helvetica neue, Arial, noto sans, sans-serif, apple color emoji, segoe ui emoji, segoe ui symbol, noto color emoji;
 }
 
-// Scrollbars — match the v2 dark surface tones.
+// Scrollbars, match the v2 dark surface tones.
 ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -105,4 +105,4 @@ body {
     background: transparent;
 }
 
-// Localization (Farsi font override etc.) — see @use at top of file.
+// Localization (Farsi font override etc.), see @use at top of file.

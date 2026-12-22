@@ -27,7 +27,7 @@ RUN find "$VIRTUAL_ENV" -type d -name '__pycache__' -prune -exec rm -rf '{}' + \
 
 FROM gcr.io/distroless/python3-debian12 AS runtime
 
-# Don't carry the venv's /opt/venv/bin shims into the runtime — those are
+# Don't carry the venv's /opt/venv/bin shims into the runtime, those are
 # symlinks back to python:3.11-slim's /usr/local/bin/python3.11 path, which
 # doesn't exist in distroless (it ships /usr/bin/python3.11). PYTHONPATH
 # lets distroless's own interpreter pick up the installed site-packages

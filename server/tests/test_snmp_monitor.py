@@ -39,8 +39,8 @@ async def test_snmp_monitor_success_reachability_only(patch_snmp):
     monitor = types.SimpleNamespace(
         hostname="192.0.2.1",
         port=161,
-        snmpOid="1.3.6.1.2.1.1.1.0",
-        radiusPassword="public",
+        snmp_oid="1.3.6.1.2.1.1.1.0",
+        snmp_community="public",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
     await Snmp().check(monitor, hb)
@@ -55,10 +55,10 @@ async def test_snmp_monitor_success_with_matching_value(patch_snmp):
     monitor = types.SimpleNamespace(
         hostname="192.0.2.1",
         port=161,
-        snmpOid="1.3.6.1.2.1.1.1.0",
-        radiusPassword="public",
-        expectedValue=42,
-        jsonPathOperator="==",
+        snmp_oid="1.3.6.1.2.1.1.1.0",
+        snmp_community="public",
+        expected_value=42,
+        json_path_operator="==",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
     await Snmp().check(monitor, hb)
@@ -70,22 +70,22 @@ async def test_snmp_monitor_success_with_matching_value(patch_snmp):
 async def test_snmp_monitor_missing_oid():
     monitor = types.SimpleNamespace(
         hostname="192.0.2.1",
-        snmpOid=None,
+        snmp_oid=None,
     )
     hb = types.SimpleNamespace(status=None, msg=None)
-    with pytest.raises(ValueError):
-        await Snmp().check(monitor, hb)
+    await Snmp().check(monitor, hb)
+    assert hb.status == 0
 
 
 @pytest.mark.asyncio
 async def test_snmp_monitor_missing_host():
     monitor = types.SimpleNamespace(
         hostname=None,
-        snmpOid="1.3.6.1.2.1.1.1.0",
+        snmp_oid="1.3.6.1.2.1.1.1.0",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
-    with pytest.raises(ValueError):
-        await Snmp().check(monitor, hb)
+    await Snmp().check(monitor, hb)
+    assert hb.status == 0
 
 
 @pytest.mark.asyncio
@@ -93,7 +93,7 @@ async def test_snmp_monitor_get_failure(patch_snmp):
     patch_snmp(TimeoutError("no response"))
     monitor = types.SimpleNamespace(
         hostname="192.0.2.1",
-        snmpOid="1.3.6.1.2.1.1.1.0",
+        snmp_oid="1.3.6.1.2.1.1.1.0",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
     await Snmp().check(monitor, hb)
@@ -106,11 +106,25 @@ async def test_snmp_monitor_expected_value_mismatch(patch_snmp):
     patch_snmp(7)
     monitor = types.SimpleNamespace(
         hostname="192.0.2.1",
-        snmpOid="1.3.6.1.2.1.1.1.0",
-        expectedValue=42,
-        jsonPathOperator="==",
+        snmp_oid="1.3.6.1.2.1.1.1.0",
+        expected_value=42,
+        json_path_operator="==",
     )
     hb = types.SimpleNamespace(status=None, msg=None)
     await Snmp().check(monitor, hb)
     assert hb.status == 0
     assert "does not pass" in hb.msg
+
+
+@pytest.mark.asyncio
+async def test_snmp_monitor_compares_x690_values(patch_snmp):
+    from x690.types import Integer
+
+    patch_snmp(Integer(42))
+    monitor = types.SimpleNamespace(
+        hostname="192.0.2.1", port=161, snmp_oid="1.3.6.1.2.1.1.1.0",
+        expected_value="42", json_path_operator="==",
+    )
+    hb = types.SimpleNamespace(status=None, msg=None)
+    await Snmp().check(monitor, hb)
+    assert hb.status == 1, hb.msg

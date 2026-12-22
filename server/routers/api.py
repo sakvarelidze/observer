@@ -24,7 +24,8 @@ import logging
 import pyotp
 from passlib.context import CryptContext
 from ldap3 import Server, Connection, ALL
-from ldap3.core.exceptions import LDAPBindError, LDAPException
+from ldap3.core.exceptions import LDAPBindError
+from ldap3.utils.dn import escape_rdn
 from datetime import datetime as dt_datetime, timezone, timedelta
 from cryptography.hazmat.primitives import hashes, serialization
 from urllib.parse import urlparse
@@ -42,7 +43,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 router = APIRouter(prefix="/api")
 
 # Secret key for signing JWT tokens. The previous default of "change-me"
-# was a hard-coded leak — anyone running the project without setting the
+# was a hard-coded leak, anyone running the project without setting the
 # env var shipped with a publicly-known signing secret, which lets a
 # third party forge admin tokens. Now: env var if set; otherwise a
 # fresh per-process random secret. The latter invalidates all sessions
@@ -54,7 +55,7 @@ if _jwt_secret_from_env:
 else:
     JWT_SECRET = secrets.token_urlsafe(64)
     logger.warning(
-        "JWT_SECRET env var not set — using a random per-process secret. "
+        "JWT_SECRET env var not set, using a random per-process secret. "
         "Sessions will be invalidated on every restart. "
         "Set JWT_SECRET to a strong random value (e.g. `openssl rand -base64 48`) "
         "to make sessions persistent across restarts."
@@ -65,7 +66,7 @@ JWT_ALGORITHM = "HS256"
 # In-process per-IP login rate-limiter. Counts only failed attempts in
 # a rolling window. Resets on a successful login. CPython dict ops are
 # atomic between awaits, so no lock is needed for single-process FastAPI.
-# This DOES NOT share state across multiple worker processes — that's
+# This DOES NOT share state across multiple worker processes, that's
 # fine for the typical single-uvicorn deploy; if you fronted this with
 # gunicorn -w N or scaled horizontally you'd want Redis here.
 _LOGIN_WINDOW_SECONDS = 60
@@ -85,11 +86,20 @@ def _client_ip(request: "Request") -> str:
     return "unknown"
 
 
+def _login_key(ip: str, username: str) -> str:
+    # Per (IP, username): another account's successful login can't reset the
+    # count, and users behind one shared proxy IP don't lock each other out.
+    return f"{ip}|{(username or '').strip().lower()}"
+
+
 def _check_login_rate(ip: str) -> None:
-    """Raise 429 if the caller has tripped the per-IP rate limit."""
+    """Raise 429 if the caller has tripped the rate limit for this key."""
     now = time.monotonic()
     cutoff = now - _LOGIN_WINDOW_SECONDS
     timestamps = [t for t in _login_failures.get(ip, []) if t > cutoff]
+    if not timestamps:
+        _login_failures.pop(ip, None)
+        return
     _login_failures[ip] = timestamps
     if len(timestamps) >= _LOGIN_MAX_FAILURES:
         retry_after = max(1, int(_LOGIN_WINDOW_SECONDS - (now - timestamps[0])))
@@ -181,15 +191,55 @@ def get_cloudflared_manager(request: Request) -> CloudflaredManager:
     return manager
 
 
-def generate_token(username: str, user_id: int | None = None) -> str:
-    """Generate a signed JWT token."""
+def _password_version(password_hash: str) -> str:
+    return hashlib.sha256((password_hash or "").encode()).hexdigest()[:16]
+
+
+def generate_token(user: models.User) -> str:
+    """Generate a signed JWT for a local user. It carries a fingerprint of the
+    password hash, so changing the password revokes older tokens."""
     payload = {
-        "username": username,
+        "username": user.username,
+        "user_id": user.id,
+        "pwv": _password_version(user.password),
         "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24),
     }
-    if user_id is not None:
-        payload["user_id"] = user_id
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def generate_ldap_token(username: str) -> str:
+    """LDAP-only users have no local row; they get non-admin access."""
+    payload = {
+        "username": username,
+        "ldap": True,
+        "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+async def user_for_token(session: AsyncSession, payload: dict):
+    """The active local user a decoded JWT belongs to, or None when the token
+    is revoked (user deleted or deactivated, password changed) or is an LDAP
+    token."""
+    user_id = payload.get("user_id")
+    if payload.get("ldap") or user_id is None:
+        return None
+    user = await session.get(models.User, user_id)
+    if not user or not user.active:
+        return None
+    if not secrets.compare_digest(
+        str(payload.get("pwv", "")), _password_version(user.password)
+    ):
+        return None
+    return user
+
+
+async def token_is_admin(session: AsyncSession, payload: dict):
+    """True/False for a valid token's admin rights, None when it is revoked."""
+    if payload.get("ldap"):
+        return False
+    user = await user_for_token(session, payload)
+    return None if user is None else bool(user.is_admin)
 class OrmBaseModel(BaseModel):
     """Base model with helper to sanitize ORM data."""
 
@@ -252,22 +302,9 @@ async def get_current_user(
     except jwt.PyJWTError as exc:
         raise HTTPException(status_code=401, detail="invalidToken") from exc
 
-    user_id = payload.get("user_id")
-    username = payload.get("username")
-
-    query = select(models.User)
-    if user_id is not None:
-        query = query.where(models.User.id == user_id)
-    elif username is not None:
-        query = query.where(models.User.username == username)
-    else:
+    user = await user_for_token(session, payload)
+    if user is None:
         raise HTTPException(status_code=401, detail="invalidToken")
-
-    res = await session.execute(query)
-    user = res.scalar_one_or_none()
-    if not user or not getattr(user, "active", True):
-        raise HTTPException(status_code=401, detail="invalidToken")
-
     return user
 
 
@@ -396,50 +433,21 @@ def _parse_bool(value) -> bool:
     return bool(value)
 
 
-async def _send_notifications_for_monitor(session, monitor, hb):
-    # per-monitor notifications
-    res = await session.execute(
-        select(models.Notification)
-        .join(
-            models.MonitorNotification,
-            models.Notification.id == models.MonitorNotification.notification_id,
-        )
-        .where(
-            models.MonitorNotification.monitor_id == monitor.id,
-            models.Notification.active == True,
-        )
-    )
-    notifications = list(res.scalars().unique().all())
-
-    # default notifications
-    res_def = await session.execute(
-        select(models.Notification).where(
-            models.Notification.is_default == True,
-            models.Notification.active == True,
-        )
-    )
-    defaults = [
-        n for n in res_def.scalars().all() if all(n.id != x.id for x in notifications)
-    ]
-    notifications.extend(defaults)
-
-    monitor_data = {
-        "id": monitor.id,
-        "name": monitor.name,
-        "url": monitor.url,
-        "hostname": monitor.hostname,
-        "port": monitor.port,
-        "type": monitor.type,
-    }
-    heartbeat_data = hb.to_json()
-    heartbeat_data["event"] = getattr(hb, "event", None)
-
-    for notif in notifications:
-        provider = get_provider(notif.type)
-        if not provider:
-            continue
-        cfg = coerce_config_to_dict(notif.config)
-        await provider.send(cfg, hb.msg, monitor_data, heartbeat_data)
+# Settings of the mongodb / rabbitmq / snmp / manual types, copied 1:1.
+_TYPE_FIELDS = (
+    "database_connection_string",
+    "database_query",
+    "json_path",
+    "json_path_operator",
+    "expected_value",
+    "rabbitmq_username",
+    "rabbitmq_password",
+    "snmp_oid",
+    "snmp_community",
+    "manual_status",
+)
+# Credentials: hidden from the monitor list, kept on edit unless sent.
+_SECRET_TYPE_FIELDS = {"database_connection_string", "rabbitmq_password", "snmp_community"}
 
 
 class MonitorSchema(OrmBaseModel):
@@ -497,12 +505,24 @@ class MonitorSchema(OrmBaseModel):
     slow_response_consecutive: Optional[int] = Field(
         3, alias="slowResponseConsecutive"
     )
+    database_connection_string: Optional[str] = None
+    database_query: Optional[str] = None
+    json_path: Optional[str] = None
+    json_path_operator: Optional[str] = None
+    expected_value: Optional[str] = None
+    rabbitmq_nodes: Optional[List[str]] = None
+    rabbitmq_username: Optional[str] = None
+    rabbitmq_password: Optional[str] = None
+    snmp_oid: Optional[str] = None
+    snmp_community: Optional[str] = None
+    manual_status: Optional[int] = None
 
     @model_validator(mode="after")
     def normalize_push_token(self):
         """Normalize push_token based on monitor type."""
         t = (self.type or "").lower()
         tok = self.push_token
+        client_sent = "push_token" in self.model_fields_set
         if isinstance(tok, str) and tok.strip().lower() in {"", "string", "none", "null"}:
             tok = None
         # For non-push monitors never persist or expose a token
@@ -511,6 +531,10 @@ class MonitorSchema(OrmBaseModel):
         else:
             # Generate a token only when one isn't provided
             self.push_token = tok or secrets.token_urlsafe(24)
+        if not client_sent:
+            # Assignment marks the field as set; edit_monitor relies on
+            # model_fields_set to know whether the client sent a token.
+            self.model_fields_set.discard("push_token")
         return self
 
     @field_validator("parent", "proxy_id", mode="before")
@@ -637,7 +661,7 @@ async def login(
     request: Request,
     session: AsyncSession = Depends(get_session),
 ):
-    ip = _client_ip(request)
+    ip = _login_key(_client_ip(request), req.username)
     _check_login_rate(ip)
 
     res = await session.execute(
@@ -662,10 +686,10 @@ async def login(
                 # write access could null out two_fa_secret to bypass
                 # the second factor entirely. Refuse the login instead
                 # and log loud so the operator notices the misconfig.
-                # Don't count this against the rate limit — it's our
+                # Don't count this against the rate limit, it's our
                 # bug, not their attack.
                 logger.error(
-                    "User %s has 2FA enabled but no two_fa_secret stored — "
+                    "User %s has 2FA enabled but no two_fa_secret stored, "
                     "denying login. Reset 2FA for this user from the admin UI.",
                     user.username,
                 )
@@ -678,26 +702,33 @@ async def login(
                 _record_login_failure(ip)
                 raise HTTPException(status_code=403, detail="invalidTwoFAToken")
         _clear_login_failures(ip)
-        return {"token": generate_token(user.username, user.id)}
+        return {"token": generate_token(user)}
 
     ldap_url, ldap_dn_template = await get_ldap_settings(session)
-    if ldap_url and ldap_dn_template:
-        dn = ldap_dn_template.format(username=req.username)
-        try:
-            server = Server(ldap_url, get_info=ALL)
-            conn = Connection(server, dn, req.password, auto_bind=True)
+    # LDAP is only for names with no local account: a local user's 2FA and
+    # deactivation must not be bypassable through the directory.
+    if ldap_url and ldap_dn_template and user is None and req.password:
+        dn = ldap_dn_template.format(username=escape_rdn(req.username))
+
+        def _bind() -> None:
+            server = Server(ldap_url, get_info=ALL, connect_timeout=5)
+            conn = Connection(
+                server, dn, req.password, auto_bind=True, receive_timeout=5
+            )
             conn.unbind()
+
+        try:
+            # ldap3 is blocking; keep it off the event loop that runs the monitors.
+            await asyncio.to_thread(_bind)
             _clear_login_failures(ip)
-            return {"token": generate_token(req.username)}
+            return {"token": generate_ldap_token(req.username)}
         except LDAPBindError as exc:
-            logger.exception("LDAP authentication failed for %s", req.username)
+            logger.info("LDAP authentication failed for %s", req.username)
             _record_login_failure(ip)
             raise HTTPException(status_code=401, detail="Invalid credentials") from exc
-        except LDAPException as exc:
-            logger.exception("LDAP connection failed")
-            raise HTTPException(status_code=500, detail="ldapConnectionFailed") from exc
         except Exception as exc:
-            logger.exception("Unexpected LDAP error")
+            logger.exception("LDAP connection failed")
+            _record_login_failure(ip)
             raise HTTPException(status_code=500, detail="ldapConnectionFailed") from exc
 
     _record_login_failure(ip)
@@ -739,6 +770,17 @@ async def list_users(session: AsyncSession = Depends(get_session)):
     return result
 
 
+async def _refuse_removing_last_admin(session: AsyncSession, user_id: int) -> None:
+    res = await session.execute(
+        select(models.User.id).where(
+            models.User.is_admin.is_(True), models.User.active.is_(True)
+        )
+    )
+    admin_ids = {row[0] for row in res.fetchall()}
+    if admin_ids == {user_id}:
+        raise HTTPException(status_code=400, detail="lastAdmin")
+
+
 @router.post("/users/{user_id}/deactivate")
 async def deactivate_user(
     user_id: int, req: AdminPasswordRequest, session: AsyncSession = Depends(get_session)
@@ -749,6 +791,7 @@ async def deactivate_user(
     admins = res.scalars().all()
     if not any(pwd_context.verify(req.admin_password, a.password) for a in admins):
         raise HTTPException(status_code=403, detail="invalidAdminPassword")
+    await _refuse_removing_last_admin(session, user_id)
     res = await session.execute(select(models.User).where(models.User.id == user_id))
     user = res.scalar_one_or_none()
     if not user:
@@ -787,6 +830,7 @@ async def delete_user(
     admins = res.scalars().all()
     if not any(pwd_context.verify(req.admin_password, a.password) for a in admins):
         raise HTTPException(status_code=403, detail="invalidAdminPassword")
+    await _refuse_removing_last_admin(session, user_id)
     await session.execute(delete(models.User).where(models.User.id == user_id))
     await session.commit()
     return {"ok": True}
@@ -794,21 +838,24 @@ async def delete_user(
 
 @router.post("/change-password")
 async def change_password(
-    payload: ChangePasswordRequest, session: AsyncSession = Depends(get_session)
+    payload: ChangePasswordRequest,
+    request: Request,
+    user: models.User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
-    res = await session.execute(
-        select(models.User).where(models.User.is_admin.is_(True))
-    )
-    admins = res.scalars().all()
-    admin = next((a for a in admins if pwd_context.verify(payload.current_password, a.password)), None)
-    if admin is None:
+    key = _login_key(_client_ip(request), user.username)
+    _check_login_rate(key)
+    if not pwd_context.verify(payload.current_password, user.password):
+        _record_login_failure(key)
         raise HTTPException(status_code=400, detail="invalidCurrentPassword")
-    user = admin
+    if not payload.new_password:
+        raise HTTPException(status_code=400, detail="Password required")
+    user = await session.get(models.User, user.id)
     user.password = pwd_context.hash(payload.new_password)
     await session.commit()
     return {
         "ok": True,
-        "token": generate_token(user.username, user.id),
+        "token": generate_token(user),
         "msgi18n": "successAuthChangePassword",
     }
 
@@ -1034,6 +1081,7 @@ async def get_monitors(session: AsyncSession = Depends(get_session)):
             "basic_auth_pass", "basicAuthPass",
             "push_token", "pushToken",
             "headers",
+            *_SECRET_TYPE_FIELDS,
         ):
             data.pop(secret, None)
         data["notificationIDList"] = notif_map.get(m.id, [])
@@ -1041,14 +1089,26 @@ async def get_monitors(session: AsyncSession = Depends(get_session)):
     return result_list
 
 
+async def _monitor_name_taken(
+    session: AsyncSession, name: str, exclude_id: int | None = None
+) -> bool:
+    stmt = select(models.Monitor.id).where(models.Monitor.name == name)
+    if exclude_id is not None:
+        stmt = stmt.where(models.Monitor.id != exclude_id)
+    return (await session.execute(stmt.limit(1))).first() is not None
+
+
 @router.post("/monitors")
 async def add_monitor(m: MonitorSchema, session: AsyncSession = Depends(get_session)):
     interval = m.interval
     if interval is None or int(interval) < MIN_INTERVAL_SECONDS:
         interval = DEFAULT_INTERVAL_SECONDS
+    if await _monitor_name_taken(session, m.name):
+        raise HTTPException(status_code=400, detail="monitorNameTaken")
     monitor_kwargs = {
         "name": m.name,
-        "url": m.url,
+        # Only HTTP monitors have a URL; the column is NOT NULL.
+        "url": m.url or "",
         "push_token": m.push_token,
         "active": m.active if m.active is not None else True,
         "type": m.type,
@@ -1086,6 +1146,8 @@ async def add_monitor(m: MonitorSchema, session: AsyncSession = Depends(get_sess
         "packet_size": m.packet_size,
         "slow_response_threshold_ms": m.slow_response_threshold_ms,
         "slow_response_consecutive": m.slow_response_consecutive,
+        **{f: getattr(m, f) for f in _TYPE_FIELDS},
+        "rabbitmq_nodes_json": json.dumps(m.rabbitmq_nodes) if m.rabbitmq_nodes else None,
     }
     if m.id is not None:
         monitor_kwargs["id"] = m.id
@@ -1094,11 +1156,8 @@ async def add_monitor(m: MonitorSchema, session: AsyncSession = Depends(get_sess
     try:
         await session.commit()
         await session.refresh(monitor)
-    except IntegrityError as e:
+    except IntegrityError:
         await session.rollback()
-        msg = str(getattr(e, "orig", e)).lower()
-        if "monitors.name" in msg:
-            raise HTTPException(status_code=400, detail="monitorNameTaken") from e
         return JSONResponse(
             status_code=409,
             content={"ok": False, "msg": "push_token already exists"},
@@ -1144,7 +1203,7 @@ async def _run_single_check(monitor_id: int):
         m = res.scalar_one_or_none()
         if not m:
             return
-        # Passive monitors (push) are never actively probed — their first
+        # Passive monitors (push) are never actively probed, their first
         # real heartbeat arrives when the external caller posts to /push.
         # Probing here would fall through to the HTTPMonitor default and
         # bury the freshly-created "Pending" placeholder under a bogus
@@ -1226,9 +1285,19 @@ async def edit_monitor(
     monitor = res.scalar_one_or_none()
     if not monitor:
         raise HTTPException(status_code=404, detail="Monitor not found")
+    if await _monitor_name_taken(session, m.name, exclude_id=monitor_id):
+        raise HTTPException(status_code=400, detail="monitorNameTaken")
+    sent = m.model_fields_set
     monitor.name = m.name
-    monitor.url = m.url
-    monitor.push_token = m.push_token
+    monitor.url = m.url or ""
+    # Secrets are only overwritten when the client actually sent them, so a
+    # payload built from a redacted view can't wipe them.
+    if (
+        "push_token" in sent
+        or (m.type or "").lower() != "push"
+        or not monitor.push_token
+    ):
+        monitor.push_token = m.push_token
     monitor.type = m.type
     monitor.parent = m.parent
     if m.interval is not None:
@@ -1252,9 +1321,11 @@ async def edit_monitor(
     monitor.description = m.description
     monitor.method = m.method
     monitor.body = m.body
-    monitor.headers_json = json.dumps(m.headers) if m.headers else None
+    if "headers" in sent:
+        monitor.headers_json = json.dumps(m.headers) if m.headers else None
     monitor.basic_auth_user = m.basic_auth_user
-    monitor.basic_auth_pass = m.basic_auth_pass
+    if "basic_auth_pass" in sent:
+        monitor.basic_auth_pass = m.basic_auth_pass
     monitor.dns_resolve_type = m.dns_resolve_type
     monitor.dns_resolve_server = m.dns_resolve_server
     monitor.dns_last_result = m.dns_last_result
@@ -1265,6 +1336,10 @@ async def edit_monitor(
     monitor.packet_size = m.packet_size
     monitor.slow_response_threshold_ms = m.slow_response_threshold_ms
     monitor.slow_response_consecutive = m.slow_response_consecutive
+    for f in _TYPE_FIELDS:
+        if f not in _SECRET_TYPE_FIELDS or f in sent:
+            setattr(monitor, f, getattr(m, f))
+    monitor.rabbitmq_nodes_json = json.dumps(m.rabbitmq_nodes) if m.rabbitmq_nodes else None
     if m.active is not None:
         monitor.active = m.active
     try:
@@ -1417,41 +1492,8 @@ async def _dispatch_lifecycle_event(
     dispatcher to avoid a circular import (server.server imports this
     module at top level).
     """
-    from ..server import _dispatch_notification_async
+    from ..server import notify_monitor
 
-    res_notif = await session.execute(
-        select(models.Notification)
-        .join(
-            models.MonitorNotification,
-            models.Notification.id == models.MonitorNotification.notification_id,
-        )
-        .where(
-            models.MonitorNotification.monitor_id == monitor.id,
-            models.Notification.active == True,
-        )
-    )
-    notifications = list(res_notif.scalars().unique().all())
-    res_def = await session.execute(
-        select(models.Notification).where(
-            models.Notification.is_default == True,
-            models.Notification.active == True,
-        )
-    )
-    defs = res_def.scalars().all()
-    seen = {n.id for n in notifications}
-    notifications.extend([n for n in defs if n.id not in seen])
-
-    if not notifications:
-        return
-
-    monitor_data = {
-        "id": monitor.id,
-        "name": monitor.name,
-        "url": monitor.url,
-        "hostname": monitor.hostname,
-        "port": monitor.port,
-        "type": monitor.type,
-    }
     now_iso = dt_datetime.utcnow().isoformat()
     heartbeat_data = {
         "monitorID": monitor.id,
@@ -1464,8 +1506,7 @@ async def _dispatch_lifecycle_event(
         "retries": 0,
         "event": event,
     }
-    for notif in notifications:
-        _dispatch_notification_async(notif, message, monitor_data, heartbeat_data)
+    await notify_monitor(session, monitor, message, heartbeat_data)
 
 
 @router.post("/monitors/{monitor_id}/pause")
@@ -1514,16 +1555,23 @@ async def resume_monitor(
 async def delete_monitor(
     monitor_id: int, session: AsyncSession = Depends(get_session)
 ):
+    # Children first: foreign keys are enforced on Postgres/MySQL, and on
+    # SQLite a reused id would otherwise inherit the old monitor's links.
+    for model in (
+        models.Heartbeat,
+        models.ImportantHeartbeat,
+        models.MonitorTag,
+        models.MonitorNotification,
+        models.MaintenanceMonitor,
+    ):
+        await session.execute(delete(model).where(model.monitor_id == monitor_id))
+    await session.execute(
+        update(models.Monitor)
+        .where(models.Monitor.parent == monitor_id)
+        .values(parent=None)
+    )
     await session.execute(
         delete(models.Monitor).where(models.Monitor.id == monitor_id)
-    )
-    await session.execute(
-        delete(models.Heartbeat).where(models.Heartbeat.monitor_id == monitor_id)
-    )
-    await session.execute(
-        delete(models.ImportantHeartbeat).where(
-            models.ImportantHeartbeat.monitor_id == monitor_id
-        )
     )
     await session.commit()
     return {"ok": True}
@@ -1598,7 +1646,7 @@ async def get_heartbeats_count(
 _PING_STATS_PERIODS = {
     # period code → (n_buckets, bucket_seconds, span_seconds)
     # Bucket sizes tuned so that monitors at typical 30s-60s probe
-    # intervals get a smooth-looking line — old hourly-on-24h was too
+    # intervals get a smooth-looking line, old hourly-on-24h was too
     # coarse: a 30-min-old monitor's 60 probes all collapsed into a
     # single bucket, and the chart rendered as one isolated point per
     # series rather than a trend line.
@@ -1693,7 +1741,7 @@ async def monitor_incidents(
 
     Walks the heartbeat stream in order. A run of DOWN probes opens an
     incident; the first UP probe after that closes it. Pending and
-    maintenance probes are ignored — they neither open nor close an
+    maintenance probes are ignored, they neither open nor close an
     incident, so a heartbeat sequence like UP DOWN PENDING DOWN UP
     produces a single incident, not two.
 
@@ -1726,7 +1774,7 @@ async def monitor_incidents(
 
     for row in rows:
         if row.status not in (0, 1):
-            # Pending / maintenance — neither open nor close an incident.
+            # Pending / maintenance, neither open nor close an incident.
             continue
         if row.status == 0:
             if open_run is None:
@@ -1811,7 +1859,7 @@ async def uptime_daily(
     # Count up + total per day index, where day_index 0 = cutoff day.
     # Only probes with a definitive up/down outcome (status 0 or 1)
     # contribute to the uptime percentage. Pending (2) and maintenance
-    # (3) are *transient* states — counting them as "down" would make
+    # (3) are *transient* states, counting them as "down" would make
     # a healthy monitor whose latest probe happens to be in-flight read
     # as 50% uptime, which is the bug the user reported.
     up_counts = [0] * days
@@ -1938,23 +1986,31 @@ async def uptime_badge(
     from fastapi.responses import Response
     from server.badges import render_badge, color_for_uptime
 
+    # Badges are anonymous, so only monitors already published on a public
+    # status page get one; otherwise sequential ids would list every monitor.
+    pages = await session.execute(
+        select(models.StatusPage).where(models.StatusPage.public == True)
+    )
+    if not any(monitor_id in _status_page_monitor_ids(p) for p in pages.scalars()):
+        raise HTTPException(status_code=404, detail="Not found")
+
     hours = _BADGE_PERIOD_HOURS.get(period, 24)
     cutoff = datetime.datetime.utcnow() - datetime.timedelta(hours=hours)
 
+    # Aggregate in SQL: a 90d window is hundreds of thousands of rows.
+    # Pending and maintenance beats are not failures, so only 0/1 count.
     res = await session.execute(
-        select(models.Heartbeat.status).where(
+        select(
+            func.sum(case((models.Heartbeat.status == 1, 1), else_=0)),
+            func.sum(case((models.Heartbeat.status.in_([0, 1]), 1), else_=0)),
+        ).where(
             models.Heartbeat.monitor_id == monitor_id,
             models.Heartbeat.time >= cutoff,
         )
     )
-    rows = res.scalars().all()
-
-    # Same exclusion rule as the daily-uptime chart — pending and
-    # maintenance are transient/non-attributable, not failures.
-    samples = [s for s in rows if s in (0, 1)]
+    ups, samples = (int(v or 0) for v in res.one())
     if samples:
-        ups = sum(1 for s in samples if s == 1)
-        pct = round((ups / len(samples)) * 10000) / 100
+        pct = round((ups / samples) * 10000) / 100
         value = f"{pct}%"
     else:
         pct = None
@@ -2012,7 +2068,7 @@ async def push_example(
     return {"code": code}
 
 
-@router.post("/push/{token}")
+@router.api_route("/push/{token}", methods=["GET", "POST"])
 async def push_heartbeat(
     token: str,
     status: str = "up",
@@ -2038,6 +2094,8 @@ async def push_heartbeat(
     )
 
     # Determine if status has changed since the last heartbeat
+    from ..server import _is_monitor_in_active_maintenance, notify_monitor
+
     res_prev = await session.execute(
         select(models.Heartbeat)
         .where(models.Heartbeat.monitor_id == monitor.id)
@@ -2052,8 +2110,12 @@ async def push_heartbeat(
 
     session.add(hb)
     await session.commit()
-    if hb.important:
-        await _send_notifications_for_monitor(session, monitor, hb)
+    if hb.important and not await _is_monitor_in_active_maintenance(
+        session, monitor.id
+    ):
+        heartbeat_data = hb.to_json()
+        heartbeat_data["event"] = hb.event
+        await notify_monitor(session, monitor, hb.msg, heartbeat_data)
     return {"ok": True}
 
 
@@ -2240,6 +2302,11 @@ async def edit_notification(notif_id: int, n: NotificationSchema, session: Async
 
 @router.delete("/notifications/{notif_id}")
 async def delete_notification(notif_id: int, session: AsyncSession = Depends(get_session)):
+    await session.execute(
+        delete(models.MonitorNotification).where(
+            models.MonitorNotification.notification_id == notif_id
+        )
+    )
     await session.execute(delete(models.Notification).where(models.Notification.id == notif_id))
     await session.commit()
     return {"ok": True}
@@ -2365,7 +2432,7 @@ _DB_PORT_DEFAULTS = {
 
 
 class DatabaseSetupRequest(BaseModel):
-    """Wizard payload — engine type plus the connection details that
+    """Wizard payload, engine type plus the connection details that
     engine needs."""
 
     type: str  # "sqlite" | "postgres" | "mysql"
@@ -2374,7 +2441,7 @@ class DatabaseSetupRequest(BaseModel):
     database: Optional[str] = None
     username: Optional[str] = None
     password: Optional[str] = None
-    path: Optional[str] = None  # SQLite-only — file path
+    path: Optional[str] = None  # SQLite-only, file path
 
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
@@ -2470,7 +2537,7 @@ async def setup_database(payload: DatabaseSetupRequest, request: Request):
     await init_db(database_url=url)
     request.app.state.needs_db_setup = False
 
-    # Tear down the throwaway bootstrap DB — its only job was to keep
+    # Tear down the throwaway bootstrap DB, its only job was to keep
     # the server alive long enough to serve this wizard.
     try:
         (_Path("data") / "_bootstrap.db").unlink(missing_ok=True)
@@ -2509,7 +2576,10 @@ async def setup(payload: Dict, session: AsyncSession = Depends(get_session)):
         raise HTTPException(status_code=400, detail="usernameAndPasswordRequired")
 
     res = await session.execute(select(models.User).limit(1))
-    if res.scalar_one_or_none() is not None:
+    done = await session.execute(
+        select(models.Setting).where(models.Setting.key == "setup_done")
+    )
+    if res.scalar_one_or_none() is not None or done.scalar_one_or_none() is not None:
         raise HTTPException(status_code=400, detail="alreadySetup")
 
     hashed = pwd_context.hash(password)
@@ -2528,8 +2598,8 @@ async def setup(payload: Dict, session: AsyncSession = Depends(get_session)):
         await session.rollback()
         raise HTTPException(status_code=400, detail="usernameTaken")
 
-    token = generate_token(user.username, user.id)
-    return {"ok": True, "token": token}
+    await session.refresh(user)
+    return {"ok": True, "token": generate_token(user)}
 
 
 @router.post("/maintenance")
@@ -2750,7 +2820,7 @@ async def list_events(
     """Recent monitor events, newest first.
 
     Backed by `Heartbeat WHERE important=True` rather than the anaemic
-    `ImportantHeartbeat` table — that table only stores `(id, monitor_id,
+    `ImportantHeartbeat` table, that table only stores `(id, monitor_id,
     message)`, but the in-app feed needs the timestamp and status as well.
 
     Joins the monitor row so the client can render `<monitor name>` without
@@ -2903,28 +2973,8 @@ async def create_status_page(
         missing_names = set(monitor_names) - set(monitors_by_name.keys())
         if missing_ids or missing_names:
             raise HTTPException(status_code=400, detail="monitorNameNotFound")
-        tag_rows = await session.execute(
-            select(models.MonitorTag, models.Tag)
-            .join(models.Tag, models.MonitorTag.tag_id == models.Tag.id)
-            .where(models.MonitorTag.monitor_id.in_([m.id for m in monitors]))
-        )
-        tag_map: Dict[int, list] = {}
-        for mt, t in tag_rows.fetchall():
-            tag_map.setdefault(mt.monitor_id, []).append(
-                {
-                    "id": mt.id,
-                    "monitor_id": mt.monitor_id,
-                    "tag_id": mt.tag_id,
-                    "value": mt.value,
-                    "name": t.name,
-                    "color": t.color,
-                }
-            )
         for m in monitors:
-            data = MonitorSchema.from_orm_clean(m)
-            data.pop("maxretries", None)
-            data["tags"] = tag_map.get(m.id, [])
-            monitor_map[m.id] = data
+            monitor_map[m.id] = {"id": m.id, "name": m.name, "type": m.type}
         groups = []
         for idx, g in enumerate(group_defs, start=1):
             g_name = g.get("name") or f"Group {idx}"
@@ -2956,7 +3006,6 @@ async def create_status_page(
                     g_monitors.append({**monitor_map[mid], "sendUrl": send_url})
             groups.append({"id": idx, "name": g_name, "monitorList": g_monitors})
         cfg["publicGroupList"] = groups
-        cfg["monitorList"] = monitor_map
     page = models.StatusPage(
         slug=sp.slug,
         title=sp.title,
@@ -2966,6 +3015,9 @@ async def create_status_page(
     session.add(page)
     await session.commit()
     return {"ok": True, "slug": sp.slug}
+
+
+_PUBLIC_MONITOR_KEYS = ("id", "name", "type", "sendUrl")
 
 
 @router.get("/status-page/{slug}")
@@ -2984,6 +3036,16 @@ async def get_status_page(slug: str, session: AsyncSession = Depends(get_session
         cfg["icon"] = "/icon.svg"
     cfg.setdefault("title", page.title)
     cfg.setdefault("slug", page.slug)
+    # Pages created before this fix stored full monitor rows (passwords,
+    # headers, push tokens); only ever serve the fields the page renders.
+    cfg.pop("monitorList", None)
+    for group in cfg.get("publicGroupList") or []:
+        if isinstance(group, dict):
+            group["monitorList"] = [
+                {k: m.get(k) for k in _PUBLIC_MONITOR_KEYS if k in m}
+                for m in group.get("monitorList") or []
+                if isinstance(m, dict)
+            ]
 
     inc_res = await session.execute(
         select(models.Incident)
@@ -3102,6 +3164,14 @@ async def save_status_page(
 @router.delete("/status-page/{slug}")
 async def delete_status_page(slug: str, session: AsyncSession = Depends(get_session)):
     await session.execute(
+        delete(models.Incident).where(models.Incident.status_page_slug == slug)
+    )
+    await session.execute(
+        delete(models.MaintenanceStatusPage).where(
+            models.MaintenanceStatusPage.status_page_slug == slug
+        )
+    )
+    await session.execute(
         delete(models.StatusPage).where(models.StatusPage.slug == slug)
     )
     await session.commit()
@@ -3136,10 +3206,10 @@ async def _request_is_authenticated(request: Request, session: AsyncSession) -> 
     auth = request.headers.get("Authorization")
     if auth and auth.startswith("Bearer "):
         try:
-            jwt.decode(auth[7:], JWT_SECRET, algorithms=[JWT_ALGORITHM])
-            return True
+            payload = jwt.decode(auth[7:], JWT_SECRET, algorithms=[JWT_ALGORITHM])
         except jwt.PyJWTError:
             return False
+        return await token_is_admin(session, payload) is not None
     api_key = request.headers.get("X-API-Key")
     if api_key:
         try:
@@ -3188,7 +3258,7 @@ async def get_status_page_heartbeat(
 
     # The authenticated dashboard needs every monitor with full detail. An
     # anonymous public-status-page view must only ever see the monitors that
-    # page publishes, and must NOT receive raw probe messages — `msg` can
+    # page publishes, and must NOT receive raw probe messages, `msg` can
     # carry internal URLs/IPs and backend error strings. The auth check
     # below selects which behavior applies.
     authed = await _request_is_authenticated(request, session)
@@ -3211,12 +3281,19 @@ async def get_status_page_heartbeat(
     if not monitor_ids:
         return {"heartbeatList": {}, "uptimeList": {}}
 
+    # Bound the work an anonymous caller can request; the dashboard's
+    # coverage fetch asks for up to a week of beats.
+    limit = max(1, min(limit, 10080 if authed else 100))
+
     # Fetch the most recent `limit` heartbeats per monitor for display.
     # Using DESC + LIMIT keeps each query tiny and index-friendly; we
     # reverse the result afterwards to restore chronological order.
     since_dt = None
     if since is not None:
-        since_dt = datetime.datetime.utcfromtimestamp(since)
+        try:
+            since_dt = datetime.datetime.utcfromtimestamp(since)
+        except (OverflowError, OSError, ValueError):
+            raise HTTPException(status_code=400, detail="invalidSince")
 
     # `beats=false` lets a caller fetch only the uptime figures (used by the
     # public page to load the slow 30d/1y windows in the background without
@@ -3236,12 +3313,12 @@ async def get_status_page_heartbeat(
                     for hb in mbeats
                 ]
 
-    # Calculate uptime using SQL aggregates — one query per period.
+    # Calculate uptime using SQL aggregates, one query per period.
     # This avoids loading every historical heartbeat into Python memory.
     #
     # Only `up` (status=1) and `down` (status=0) beats represent a known
     # availability state. `pending` (2) and `maintenance` (3) beats are
-    # transitional / expected and are excluded from the denominator —
+    # transitional / expected and are excluded from the denominator;
     # otherwise a brand-new monitor whose first beat is `pending` would
     # forever sit at 99.x% (the pending sample stays in the 24h window
     # for a day) and a planned maintenance window would drag the score
@@ -3249,7 +3326,7 @@ async def get_status_page_heartbeat(
     #
     # Only the requested windows are computed. The authenticated dashboard
     # renders just the 24h figure, so it asks for `uptime_windows=24` and
-    # we skip the far more expensive 30d / 1y full-window scans — those are
+    # we skip the far more expensive 30d / 1y full-window scans, those are
     # fetched per-monitor by the detail page (their only consumer) instead
     # of being recomputed for every monitor on every 10s poll. Public
     # status pages keep requesting all three via the default.

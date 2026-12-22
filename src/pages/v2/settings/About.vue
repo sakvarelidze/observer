@@ -15,14 +15,14 @@
                 <div class="block-body">
                     <div class="version-grid">
                         <span class="version-label">backend</span>
-                        <code class="version-value">{{ backendVersion || "—" }}</code>
+                        <code class="version-value">{{ backendVersion || "-" }}</code>
 
                         <span class="version-label">frontend</span>
-                        <code class="version-value">{{ frontendVersion || "—" }}</code>
+                        <code class="version-value">{{ frontendVersion || "-" }}</code>
 
                         <span v-if="versionMismatch" class="version-warn">
                             <font-awesome-icon icon="exclamation-circle" />
-                            <span>frontend and backend versions don't match — you may need to hard-refresh your browser to pick up the latest UI build.</span>
+                            <span>frontend and backend versions don't match. you may need to hard-refresh your browser to pick up the latest UI build.</span>
                         </span>
                     </div>
                 </div>
@@ -179,7 +179,7 @@ export default {
         async toggle(key) {
             const next = !this.settings[key];
             const original = this.settings[key];
-            // Optimistic flip — roll back on save failure.
+            // Optimistic flip, roll back on save failure.
             this.settings[key] = next;
             // If turning off checkUpdate, also turn off checkBeta server-side
             // so we don't leave a meaningless setting set.
@@ -365,6 +365,7 @@ export default {
     padding: 0;
 
     .toggle-track {
+        box-sizing: border-box;
         position: relative;
         width: 38px;
         height: 22px;

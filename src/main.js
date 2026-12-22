@@ -13,7 +13,6 @@ import socketStub from "./mixins/socket-stub";
 import theme from "./mixins/theme";
 import lang from "./mixins/lang";
 import { router } from "./router";
-import { appName, UP, DOWN, PENDING, MAINTENANCE } from "./util.ts";
 import dayjs from "dayjs";
 import timezone from "./modules/dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
@@ -22,6 +21,10 @@ import { loadToastSettings } from "./util-frontend";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 dayjs.extend(relativeTime);
+
+const appName = "Observer";
+const DOWN = 0;
+const UP = 1;
 
 // Number of heartbeats to fetch for each monitor on the dashboard.
 // This should match the number of history slots shown in the UI so
@@ -72,15 +75,6 @@ export function normalizeDeepBooleans(obj) {
             }
         }
         return obj;
-    }
-    if (typeof obj === "string") {
-        const lower = obj.toLowerCase();
-        if (lower === "true") {
-            return true;
-        }
-        if (lower === "false") {
-            return false;
-        }
     }
     return obj;
 }
@@ -146,7 +140,7 @@ const app = createApp({
             isFrontendBackendVersionMatched: true,
             remember: localStorage.remember !== "0",
             heartbeatRefreshTimer: null,
-            // 10s instead of the historical 30s — typical monitor probe
+            // 10s instead of the historical 30s, typical monitor probe
             // intervals are ≤30s, so a 30s poll could miss the freshly
             // completed probe by half a cycle. 10s tightens "probe ran"
             // → "dashboard reflects it" to under 10s without hammering
@@ -233,7 +227,17 @@ const app = createApp({
                     this.startMonitorListAutoRefresh();
                 });
                 this.startHeartbeatAutoRefresh();
+                return;
             }
+            // Polling with a dead token would 401 and bounce public pages to /login.
+            clearInterval(this.heartbeatRefreshTimer);
+            clearInterval(this.monitorListRefreshTimer);
+            this.heartbeatRefreshTimer = null;
+            this.monitorListRefreshTimer = null;
+            this.monitorList = {};
+            this.heartbeatList = {};
+            this.lastHeartbeatList = {};
+            this.dashboardHeartbeatList = {};
         },
     },
     methods: {
@@ -372,8 +376,9 @@ const app = createApp({
 
                 const latestTime = existing[existing.length - 1].time;
                 const newBeats = incoming.filter(b => b.time > latestTime);
+                // Keep the newest beats only, so a tab left open for days doesn't grow forever.
                 mergedHeartbeatList[id] = newBeats.length > 0
-                    ? [...existing, ...newBeats]
+                    ? [ ...existing, ...newBeats ].slice(-MAX_HEARTBEAT_FETCH_LIMIT)
                     : existing;
             }
 
@@ -422,7 +427,7 @@ const app = createApp({
             // Merge rather than replace: the dashboard poll only carries the
             // 24h window, but the detail page populates 30d/1y keys for the
             // monitor being viewed. A blind replace would wipe those every
-            // 10s and make the detail-page pills flicker to "—".
+            // 10s and make the detail-page pills flicker to "-".
             this.uptimeList = {
                 ...this.uptimeList,
                 ...(data.uptimeList || {}),
@@ -710,8 +715,8 @@ const app = createApp({
          */
         computeStats() {
             this.avgPingList = {};
-            const now = dayjs();
-            const start = now.subtract(24, "hour");
+            // Beat times are naive UTC.
+            const start = dayjs.utc().subtract(24, "hour");
 
             for (const id in this.heartbeatList) {
                 if (this.monitorList[id]?.type === "group") {
@@ -720,12 +725,21 @@ const app = createApp({
                 const beats = Array.isArray(this.heartbeatList[id])
                     ? this.heartbeatList[id]
                     : [];
-                const pingFiltered = beats.filter(
-                    b => b.ping !== undefined && b.ping !== null && dayjs(b.time).isAfter(start)
-                );
-                if (pingFiltered.length > 0) {
-                    const sum = pingFiltered.reduce((t, h) => t + h.ping, 0);
-                    this.avgPingList[id] = Math.round(sum / pingFiltered.length);
+                let sum = 0;
+                let count = 0;
+                // Newest first; stop at the first beat outside the window.
+                for (let i = beats.length - 1; i >= 0; i--) {
+                    const b = beats[i];
+                    if (!dayjs.utc(b.time).isAfter(start)) {
+                        break;
+                    }
+                    if (b.ping !== undefined && b.ping !== null) {
+                        sum += b.ping;
+                        count++;
+                    }
+                }
+                if (count > 0) {
+                    this.avgPingList[id] = Math.round(sum / count);
                 }
             }
         },
@@ -869,17 +883,11 @@ app.component("FontAwesomeIcon", FontAwesomeIcon);
 
 app.mount("#app");
 
-// Register the service worker only in production builds. Vite's dev
-// server already does aggressive HMR, and a SW intercepting requests
-// during dev would fight it. Failure to register is non-fatal — the
-// app is fully usable without the SW; users just don't get the
-// install / offline-fallback / fast-second-open benefits.
-if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js").catch((err) => {
-            console.warn("Service worker registration failed", err);
-        });
-    });
+// Observer no longer ships a service worker; remove one left by older builds.
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations()
+        .then(regs => regs.forEach(reg => reg.unregister()))
+        .catch(() => {});
 }
 
 // Expose the vue instance for development

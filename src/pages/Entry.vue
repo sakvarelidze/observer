@@ -28,7 +28,7 @@ export default {
         // 3. Vue Frontend Dev (not setup database yet)
         let res;
         try {
-            // Database wizard takes priority — if the backend is on the
+            // Database wizard takes priority, if the backend is on the
             // bootstrap DB, every other endpoint will 403 dbSetupNeeded.
             try {
                 const dbInfo = (await this.$root.api.get("/setup-database-info")).data;
@@ -37,7 +37,7 @@ export default {
                     return;
                 }
             } catch (e) {
-                // Backend reachable but errored — fall through to the
+                // Backend reachable but errored, fall through to the
                 // normal entry-page logic which will surface a clearer
                 // error if anything else is wrong.
             }

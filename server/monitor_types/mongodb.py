@@ -8,55 +8,49 @@ from pymongo import MongoClient
 from .monitor_type import MonitorType
 from .utils import evaluate_json_query, exception_message
 
+_TIMEOUT_MS = 10_000
+
+
+def _run_command(conn: str, command: dict) -> dict:
+    client = MongoClient(
+        conn,
+        serverSelectionTimeoutMS=_TIMEOUT_MS,
+        connectTimeoutMS=_TIMEOUT_MS,
+        socketTimeoutMS=_TIMEOUT_MS,
+    )
+    try:
+        return client.get_default_database(default="admin").command(command)
+    finally:
+        client.close()
+
 
 class Mongodb(MonitorType):
-    """Basic connectivity check for MongoDB."""
+    """Run a command (default: ping) and optionally check a JMESPath result."""
 
     name = "mongodb"
 
     async def check(self, monitor, heartbeat, server=None):
-        conn = getattr(monitor, "databaseConnectionString", None)
-        timeout = getattr(monitor, "timeout", 10)
-        query = getattr(monitor, "databaseQuery", None)
-        json_path = getattr(monitor, "jsonPath", None)
-        expected_value = getattr(monitor, "expectedValue", None)
-        operator = getattr(monitor, "jsonPathOperator", "==")
-
-        if not conn:
-            raise ValueError("Monitor must define a databaseConnectionString")
-
-        command: dict = {"ping": 1}
-        if query:
-            try:
-                command = json.loads(query)
-            except Exception as exc:
-                raise ValueError("Invalid MongoDB query") from exc
-
-        client = MongoClient(conn, serverSelectionTimeoutMS=timeout * 1000)
+        conn = getattr(monitor, "database_connection_string", None)
+        query = getattr(monitor, "database_query", None)
+        json_path = getattr(monitor, "json_path", None)
+        expected_value = getattr(monitor, "expected_value", None)
+        operator = getattr(monitor, "json_path_operator", None) or "=="
         try:
-            result = await asyncio.get_running_loop().run_in_executor(
-                None, lambda: client.get_database().command(command)
-            )
-
+            if not conn:
+                raise ValueError("Monitor must define a connection string")
+            command = json.loads(query) if query else {"ping": 1}
+            # pymongo is blocking; keep it off the event loop that runs every check.
+            result = await asyncio.to_thread(_run_command, conn, command)
             msg = "Command executed successfully"
-            if json_path or expected_value is not None:
-                status, value = evaluate_json_query(
-                    result, json_path, operator, expected_value
-                )
-                if status:
-                    msg = (
-                        "Command executed successfully and expected value was found"
-                        if expected_value is not None
-                        else "Command executed successfully and the jsonpath expression produces a result."
-                    )
-                else:
+            if expected_value is not None:
+                ok, value = evaluate_json_query(result, json_path, operator, expected_value)
+                if not ok:
                     raise ValueError(
                         f"Query executed but value is not equal to expected value, value was: [{value}]"
                     )
+                msg = "Command executed successfully and expected value was found"
             heartbeat.status = 1
             heartbeat.msg = msg
-        except Exception as exc:  # pragma: no cover - network issues possible
+        except Exception as exc:
             heartbeat.status = 0
             heartbeat.msg = exception_message(exc)
-        finally:
-            client.close()

@@ -56,7 +56,7 @@ import {
     faSun,
     faMoon,
     faDesktop,
-    // v2 additions — keep icon names v5-compatible, the project's
+    // v2 additions, keep icon names v5-compatible, the project's
     // `~5.15.4` install doesn't have v6-renamed names like
     // `house` / `screwdriver-wrench` / `rotate-left` / `sliders`.
     faBars,
@@ -67,6 +67,10 @@ import {
     faGlobe,
     faPlug,
     faWifi,
+    faDatabase,
+    faInbox,
+    faNetworkWired,
+    faHandPointer,
 } from "@fortawesome/free-solid-svg-icons";
 
 library.add(
@@ -127,6 +131,10 @@ library.add(
     faGlobe,
     faPlug,
     faWifi,
+    faDatabase,
+    faInbox,
+    faNetworkWired,
+    faHandPointer,
 );
 
 export { FontAwesomeIcon };

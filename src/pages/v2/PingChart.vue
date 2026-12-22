@@ -79,7 +79,7 @@ export default {
         },
         chartData() {
             // Explicit {x, y} pairs are more reliable than a parallel
-            // labels array for time-scaled axes — Chart.js places each
+            // labels array for time-scaled axes, Chart.js places each
             // point at its own date, no positional ambiguity.
             const maxData = this.buckets
                 .filter(b => b.max != null)
@@ -143,7 +143,7 @@ export default {
                                 }
                                 const t = dayjs(items[0].parsed.x);
                                 if (period === "24h") {
-                                    return t.format("HH:mm — ddd");
+                                    return t.format("HH:mm, ddd");
                                 }
                                 if (period === "7d") {
                                     return t.format("ddd HH:mm");

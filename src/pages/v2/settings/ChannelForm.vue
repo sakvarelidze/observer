@@ -143,7 +143,7 @@ export default {
             this.draft.fields = {};
         },
         onEsc() {
-            // Mirror the cancel button — same disabled-while-saving check.
+            // Mirror the cancel button, same disabled-while-saving check.
             if (this.saving) {
                 return;
             }
@@ -242,6 +242,7 @@ export default {
     padding: 0;
 
     .toggle-track {
+        box-sizing: border-box;
         position: relative;
         width: 38px;
         height: 22px;

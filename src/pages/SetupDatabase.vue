@@ -135,7 +135,7 @@ const ENGINES = [
     {
         type: "sqlite",
         label: "SQLite",
-        desc: "single file on disk — easiest to back up.",
+        desc: "single file on disk. easiest to back up.",
     },
     {
         type: "postgres",
@@ -184,7 +184,7 @@ export default {
         try {
             const { data } = await this.$root.api.get("/setup-database-info");
             if (!data.needsDbSetup) {
-                // Already configured — bounce to admin setup or app.
+                // Already configured, bounce to admin setup or app.
                 this.$router.replace("/setup");
                 return;
             }

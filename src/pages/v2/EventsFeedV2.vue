@@ -78,7 +78,7 @@
                         No outages recorded in the visible history. That's a good sign.
                     </template>
                     <template v-else-if="filter === 'up'">
-                        No recovery events yet — drop the filter to see all activity.
+                        No recovery events yet. Drop the filter to see all activity.
                     </template>
                     <template v-else>
                         Nothing matches this filter in the visible history.
@@ -331,7 +331,7 @@ export default {
         },
         relativeTime(date) {
             if (!date) {
-                return "—";
+                return "-";
             }
             const ms = this.now - new Date(date).getTime();
             if (ms < 5000) {

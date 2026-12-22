@@ -73,7 +73,7 @@ export default {
         retentionPreview() {
             const days = Number(this.settings.keepDataPeriodDays) || 0;
             if (days < 1) {
-                return "—";
+                return "-";
             }
             if (days < 30) {
                 return `roughly ${days} day${days === 1 ? "" : "s"} of recent activity`;

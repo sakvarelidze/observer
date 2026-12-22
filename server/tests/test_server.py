@@ -167,7 +167,7 @@ def test_login_rate_limit_after_repeated_failures(anon_client):
     from server.routers import api as api_module
 
     anon_client.post("/api/setup", json={"username": "admin", "password": "admin"})
-    # Reset between tests — the limiter is module-global state.
+    # Reset between tests, the limiter is module-global state.
     api_module._login_failures.clear()
 
     # The TestClient uses the same client IP for every request, so all
@@ -206,7 +206,7 @@ def test_login_rate_limit_clears_on_success(anon_client):
     )
     assert res.status_code == 200
 
-    # Counter should now be empty — verified by reaching past the previous
+    # Counter should now be empty, verified by reaching past the previous
     # 3-attempt count without tripping the limit.
     for _ in range(api_module._LOGIN_MAX_FAILURES - 1):
         anon_client.post(
@@ -250,7 +250,7 @@ def test_login_username_enumeration_timing_uniform(anon_client):
     # faster, so this ratio is the regression guard.
     ratio = max(existing, nonexistent) / max(min(existing, nonexistent), 1e-6)
     assert ratio < 5, (
-        f"username enumeration via timing — existing={existing:.3f}s, "
+        f"username enumeration via timing, existing={existing:.3f}s, "
         f"nonexistent={nonexistent:.3f}s, ratio={ratio:.2f}"
     )
 
@@ -359,7 +359,7 @@ def test_login_2fa_fails_closed_when_secret_missing(tmp_path):
     with TestClient(app) as client:
         client.post("/api/setup", json={"username": "admin", "password": "admin"})
 
-        # Manually flip 2FA on with no secret — simulates DB tampering.
+        # Manually flip 2FA on with no secret, simulates DB tampering.
         async def corrupt():
             from server.db import database, models
             from sqlalchemy import select
@@ -387,7 +387,7 @@ def test_login_ldap_invalid_credentials(monkeypatch, anon_client):
         "LDAP_DN_TEMPLATE", "uid={username},ou=users,dc=example,dc=com"
     )
 
-    def fake_conn(server, dn, password, auto_bind=True):
+    def fake_conn(server, dn, password, auto_bind=True, **kw):
         raise LDAPBindError("invalid credentials")
 
     monkeypatch.setattr(api, "Connection", fake_conn)
@@ -405,7 +405,7 @@ def test_login_ldap_connection_failure(monkeypatch, anon_client):
         "LDAP_DN_TEMPLATE", "uid={username},ou=users,dc=example,dc=com"
     )
 
-    def fake_conn(server, dn, password, auto_bind=True):
+    def fake_conn(server, dn, password, auto_bind=True, **kw):
         raise LDAPException("connection failed")
 
     monkeypatch.setattr(api, "Connection", fake_conn)
@@ -670,7 +670,7 @@ def test_push_and_heartbeat(client):
     client.post("/api/status-page", json={"title": "Main", "slug": "default"})
 
     # Initial fetch should return the single placeholder heartbeat with a
-    # pending status. Push monitors are passive — the create-time probe
+    # pending status. Push monitors are passive, the create-time probe
     # (_run_single_check) must skip them; otherwise it falls through to the
     # HTTPMonitor default and races a bogus "HTTP 200" beat in here.
     res = client.get("/api/status-page/heartbeat/default")
@@ -679,7 +679,13 @@ def test_push_and_heartbeat(client):
     beats = data["heartbeatList"].get("1")
     assert beats and len(beats) == 1 and beats[0]["status"] == 2
 
-    res = client.post("/api/push/abc", params={"status": "up", "msg": "OK", "ping": 42})
+    # External pushers send no auth header, and the UI documents GET.
+    auth = client.headers.pop("Authorization", None)
+    try:
+        res = client.get("/api/push/abc", params={"status": "up", "msg": "OK", "ping": 42})
+    finally:
+        if auth:
+            client.headers["Authorization"] = auth
     assert res.status_code == 200
     assert res.json()["ok"] is True
 
@@ -852,7 +858,21 @@ def test_create_status_page_with_monitors(client):
     assert len(data["publicGroupList"]) == 1
     ids = {m["id"] for m in data["publicGroupList"][0]["monitorList"]}
     assert ids == {1, 2}
-    assert set(data["config"]["monitorList"].keys()) == {"1", "2"}
+    assert "monitorList" not in data["config"]
+
+
+def test_status_page_never_exposes_monitor_secrets(client):
+    client.post(
+        "/api/monitors",
+        json={
+            "id": 1, "name": "A", "url": "http://int.corp/a", "type": "http",
+            "basic_auth_pass": "S3CRET", "headers": {"Authorization": "Bearer x"},
+        },
+    )
+    client.post("/api/status-page", json={"title": "P", "slug": "leak", "monitors": [1]})
+    body = client.get("/api/status-page/leak").text
+    for secret in ("S3CRET", "Bearer x", "int.corp", "push_token"):
+        assert secret not in body
 
 
 def test_create_status_page_with_monitor_names(client):
@@ -984,7 +1004,7 @@ def test_status_page_heartbeat_anonymous_is_scoped_and_redacted(client, anon_cli
 def test_get_monitors_strips_secrets(client):
     """Security regression: the bulk monitor list must not return
     write-capable secrets (basic-auth password, push token, custom
-    headers) — it is reachable by read-scoped API keys. The single-monitor
+    headers), it is reachable by read-scoped API keys. The single-monitor
     endpoint used by the editor still returns them."""
     client.post(
         "/api/monitors",
@@ -1015,7 +1035,7 @@ def test_get_monitors_strips_secrets(client):
 def test_setup_database_test_requires_auth_when_configured(client):
     """Security regression: once a database is configured, the
     connection-test endpoint (which dials an arbitrary host) must require
-    authentication — it is unauthenticated only during first-run bootstrap."""
+    authentication, it is unauthenticated only during first-run bootstrap."""
     client.headers.pop("Authorization", None)
     res = client.post(
         "/api/setup-database/test",
@@ -1553,7 +1573,7 @@ def test_status_page_uptime_window_excludes_older_beats(client):
 
 def test_status_page_pending_excluded_from_uptime(client):
     """Pending (status=2) beats are transitional and don't count toward
-    uptime — neither numerator nor denominator. 1 up + 1 pending → 100%
+    uptime, neither numerator nor denominator. 1 up + 1 pending → 100%
     (the lone up beat establishes the monitor as healthy; the pending
     beat is "we don't know yet", not "down")."""
     from server.db import database, models
@@ -1638,7 +1658,7 @@ def test_status_page_new_monitor_pending_then_up_is_full_uptime(client):
 
 def test_status_page_maintenance_excluded_from_uptime(client):
     """Maintenance (status=3) beats represent expected, planned downtime
-    — they shouldn't drag the score down. 5 ups + 5 maintenance + 1
+   , they shouldn't drag the score down. 5 ups + 5 maintenance + 1
     down → 5/(5+1) = 83.33%, not 5/11 = 45.5%."""
     from server.db import database, models
 
@@ -1717,12 +1737,13 @@ def test_status_page_heartbeat_uptime_windows_param(client):
 
 
 def test_status_page_heartbeat_beats_false_returns_uptime_only(client):
-    """beats=false skips the heartbeat payload — the public page uses it to
-    load the slow 30d/1y windows in the background — while still returning
+    """beats=false skips the heartbeat payload, the public page uses it to
+    load the slow 30d/1y windows in the background, while still returning
     the requested uptime figures."""
     from server.db import database, models
 
-    client.post("/api/monitors", json={"id": 1, "name": "m", "url": "http://a"})
+    # push: never probed, so no create-time check races the seeded beat
+    client.post("/api/monitors", json={"id": 1, "name": "m", "type": "push"})
 
     async def setup():
         async with database.async_session_maker() as s:
@@ -2091,7 +2112,7 @@ def test_trust_proxy_middleware(tmp_path, monkeypatch):
 
     # If `dist/` exists (e.g. someone ran `npm run build` recently) the
     # `app.mount("/", StaticFiles(...))` line in create_app shadows
-    # every route registered after it — including the /whoami probe
+    # every route registered after it, including the /whoami probe
     # route this test relies on. Force the mount-skip branch by making
     # `dist/` look absent; the test isn't exercising static serving.
     real_exists = Path.exists
@@ -2349,3 +2370,237 @@ def test_pause_resume_dispatch_lifecycle_events(client, monkeypatch):
     asyncio.run(_drain())
     assert any(c["event"] == "resumed" for c in captured), captured
 
+
+
+def test_edit_without_secrets_keeps_them(client):
+    client.post(
+        "/api/monitors",
+        json={
+            "id": 1, "name": "A", "url": "http://a", "type": "http",
+            "basic_auth_pass": "pw", "headers": {"X-Key": "k"},
+        },
+    )
+    client.post(
+        "/api/monitors",
+        json={"id": 2, "name": "P", "type": "push", "url": "", "push_token": "tok123"},
+    )
+    assert client.post("/api/monitor/1", json={"name": "A2", "url": "http://a", "type": "http"}).status_code == 200
+    assert client.post("/api/monitor/2", json={"name": "P2", "url": "", "type": "push"}).status_code == 200
+    m1 = client.get("/api/monitor/1").json()["monitor"]
+    m2 = client.get("/api/monitor/2").json()["monitor"]
+    assert m1["basic_auth_pass"] == "pw" and m1["headers"] == {"X-Key": "k"}
+    assert m2["pushToken"] == "tok123"
+
+
+def test_restored_monitor_types_round_trip(client):
+    client.post("/api/monitors", json={
+        "id": 1, "name": "mongo", "type": "mongodb", "url": "",
+        "database_connection_string": "mongodb://u:secret@db/x", "json_path": "ok", "expected_value": "1",
+    })
+    client.post("/api/monitors", json={
+        "id": 2, "name": "rabbit", "type": "rabbitmq", "url": "",
+        "rabbitmq_nodes": ["http://r1:15672", "http://r2:15672"], "rabbitmq_username": "guest", "rabbitmq_password": "pw",
+    })
+    client.post("/api/monitors", json={"id": 3, "name": "manual", "type": "manual", "url": "", "manual_status": 0})
+
+    listed = {m["id"]: m for m in client.get("/api/monitors").json()}
+    assert "database_connection_string" not in listed[1] and "rabbitmq_password" not in listed[2]
+    assert listed[1]["json_path"] == "ok" and listed[2]["rabbitmq_username"] == "guest"
+
+    # Edits that leave out credentials keep them; manual status can be flipped.
+    client.post("/api/monitor/1", json={"name": "mongo", "type": "mongodb", "url": "", "json_path": "ok"})
+    client.post("/api/monitor/2", json={"name": "rabbit", "type": "rabbitmq", "url": "", "rabbitmq_nodes": ["http://r1:15672"]})
+    client.post("/api/monitor/3", json={"name": "manual", "type": "manual", "url": "", "manual_status": 1})
+    m1 = client.get("/api/monitor/1").json()["monitor"]
+    m2 = client.get("/api/monitor/2").json()["monitor"]
+    m3 = client.get("/api/monitor/3").json()["monitor"]
+    assert m1["database_connection_string"] == "mongodb://u:secret@db/x" and m1["expected_value"] is None
+    assert m2["rabbitmq_nodes"] == ["http://r1:15672"] and m2["rabbitmq_password"] == "pw"
+    assert m3["manual_status"] == 1
+
+
+def test_retries_hold_failures_as_pending():
+    from types import SimpleNamespace as NS
+    from server.server import _apply_retries, _status_event
+
+    m = NS(maxretries=2)
+    up = NS(status=1, retries=0)
+    seen = []
+    last = up
+    for _ in range(4):
+        hb = NS(status=0, retries=0)
+        _apply_retries(m, last, hb)
+        seen.append((hb.status, _status_event(last, hb)))
+        last = hb
+    assert seen == [(2, None), (2, None), (0, "down"), (0, None)]
+
+    # Recovering while retrying is not a state change.
+    hb = NS(status=1, retries=0)
+    assert _status_event(NS(status=2, retries=1), hb) is None
+    # Without retries configured, one failure is DOWN.
+    hb = NS(status=0, retries=0)
+    _apply_retries(NS(maxretries=0), up, hb)
+    assert (hb.status, _status_event(up, hb)) == (0, "down")
+
+
+def test_maintenance_window_uses_its_time_zone():
+    import json as _json
+    from types import SimpleNamespace as NS
+    from server.server import _maintenance_window_contains
+
+    now = datetime.datetime(2026, 1, 1, 10, 30, tzinfo=datetime.timezone.utc)
+    window = {"active": True, "strategy": "single",
+              "dateRange": ["2026-01-01T14:00", "2026-01-01T15:00"]}
+    m = NS(data=_json.dumps({**window, "timezoneOption": "Asia/Tbilisi"}))
+    assert _maintenance_window_contains(m, now, "UTC") is True
+    m = NS(data=_json.dumps(window))
+    assert _maintenance_window_contains(m, now, "UTC") is False
+    assert _maintenance_window_contains(m, now, "Asia/Tbilisi") is True
+    m = NS(data=_json.dumps({**window, "dateRange": ["2026-01-01T10:00Z", "2026-01-01T11:00+00:00"]}))
+    assert _maintenance_window_contains(m, now, "UTC") is True
+
+
+def test_cert_expiry_alert_is_not_an_up_event():
+    from server.notifications.message_formatter import build_status_message
+    from server.notification_providers.pagerduty import _dedup_key
+
+    fmt = build_status_message(
+        event="cert_expiry",
+        monitor={"id": 3, "name": "Shop", "type": "http"},
+        heartbeat={"status": 1, "msg": "HTTP 200", "cert_expire": 5},
+    )
+    assert fmt["title"] == "Shop TLS certificate expires in 5 days"
+    assert "UP" not in fmt["text"]
+    assert _dedup_key({"id": 3}, "cert_expiry") != _dedup_key({"id": 3}, "down")
+
+
+def _login(c, username, password):
+    return c.post("/api/login", json={"username": username, "password": password}).json()["token"]
+
+
+def test_non_admin_cannot_manage_accounts_or_settings(client):
+    client.post("/api/users", json={"username": "bob", "password": "pw"})
+    bob = {"Authorization": f"Bearer {_login(client, 'bob', 'pw')}"}
+    assert client.get("/api/monitors", headers=bob).status_code == 200
+    res = client.post("/api/users", json={"username": "evil", "password": "x", "is_admin": True}, headers=bob)
+    assert res.status_code == 403
+    assert client.post("/api/api-keys", json={"name": "k"}, headers=bob).status_code == 403
+    assert client.post("/api/settings", json={"settings": {"ldapURL": "x"}}, headers=bob).status_code == 403
+    assert client.get("/api/settings", headers=bob).status_code == 200
+
+
+def test_deactivated_user_and_old_password_tokens_are_revoked(client):
+    client.post("/api/users", json={"username": "bob", "password": "pw"})
+    token = _login(client, "bob", "pw")
+    bob = {"Authorization": f"Bearer {token}"}
+    new = client.post(
+        "/api/change-password",
+        json={"currentPassword": "pw", "newPassword": "pw2"},
+        headers=bob,
+    ).json()["token"]
+    assert client.get("/api/monitors", headers=bob).status_code == 401
+    bob = {"Authorization": f"Bearer {new}"}
+    assert client.get("/api/monitors", headers=bob).status_code == 200
+    bob_id = next(u["id"] for u in client.get("/api/users").json() if u["username"] == "bob")
+    client.post(f"/api/users/{bob_id}/deactivate", json={"adminPassword": "admin"})
+    assert client.get("/api/monitors", headers=bob).status_code == 401
+
+
+def test_last_admin_cannot_be_removed_and_setup_cannot_rerun(client):
+    admin_id = client.get("/api/users").json()[0]["id"]
+    res = client.request("DELETE", f"/api/users/{admin_id}", json={"adminPassword": "admin"})
+    assert res.status_code == 400
+    assert client.post("/api/setup", json={"username": "x", "password": "y"}).status_code == 400
+
+
+def test_login_rate_limit_is_per_username_and_ignores_spoofed_xff(client):
+    import server.routers.api as api_mod
+    api_mod._login_failures.clear()
+    client.post("/api/settings", json={"settings": {"trustProxy": True}})
+    for i in range(10):
+        client.post(
+            "/api/login",
+            json={"username": "admin", "password": "wrong"},
+            # client-chosen entry first, then the one the proxy appended
+            headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.7"},
+        )
+    res = client.post(
+        "/api/login",
+        json={"username": "admin", "password": "wrong"},
+        headers={"X-Forwarded-For": "10.9.9.9, 203.0.113.7"},
+    )
+    assert res.status_code == 429
+    api_mod._login_failures.clear()
+
+
+def test_ldap_is_not_used_for_local_accounts(monkeypatch, client):
+    monkeypatch.setenv("LDAP_URL", "ldap://example.com")
+    monkeypatch.setenv("LDAP_DN_TEMPLATE", "uid={username},ou=users,dc=example,dc=com")
+    binds = []
+    monkeypatch.setattr(api, "Connection", lambda *a, **k: binds.append(a) or types_ns())
+    monkeypatch.setattr(api, "Server", lambda *a, **kw: object())
+    res = client.post("/api/login", json={"username": "admin", "password": "ldap-pw"})
+    assert res.status_code == 401 and binds == []
+
+
+def types_ns():
+    from types import SimpleNamespace
+    return SimpleNamespace(unbind=lambda: None)
+
+
+def test_deleting_monitor_removes_its_links(client):
+    from server.db import database, models
+
+    nid = client.post("/api/notifications", json={"name": "n", "type": "discord", "config": {}}).json()["id"]
+    client.post("/api/monitors", json={"id": 7, "name": "m", "url": "http://a", "notificationIDList": [nid]})
+    tid = client.post("/api/tags", json={"name": "t", "color": "#fff"}).json()["tag"]["id"]
+    client.post("/api/monitor-tags", json={"monitor_id": 7, "tag_id": tid, "value": ""})
+    assert client.delete("/api/monitors/7").status_code == 200
+
+    async def leftovers():
+        async with database.async_session_maker() as s:
+            out = 0
+            for model in (models.MonitorNotification, models.MonitorTag, models.Heartbeat):
+                out += len((await s.execute(select(model).where(model.monitor_id == 7))).all())
+            return out
+
+    assert asyncio.run(leftovers()) == 0
+
+
+def test_non_http_monitors_can_be_created_and_names_are_unique(client):
+    for i, body in enumerate([
+        {"name": "port", "type": "port", "hostname": "127.0.0.1", "port": 9},
+        {"name": "ping", "type": "ping", "hostname": "127.0.0.1"},
+        {"name": "push", "type": "push"},
+    ]):
+        assert client.post("/api/monitors", json=body).status_code == 200, body
+    res = client.post("/api/monitors", json={"name": "ping", "type": "ping", "hostname": "x"})
+    assert res.status_code == 400 and res.json()["detail"] == "monitorNameTaken"
+
+
+def test_public_endpoints_bound_requests_and_hide_private_badges(client):
+    client.post("/api/monitors", json={"id": 1, "name": "pub", "url": "http://a"})
+    client.post("/api/monitors", json={"id": 2, "name": "priv", "url": "http://b"})
+    client.post("/api/status-page", json={"title": "P", "slug": "pub", "monitors": [1]})
+    auth = client.headers.pop("Authorization")
+    try:
+        assert client.get("/api/badges/1.svg").status_code == 200
+        assert client.get("/api/badges/2.svg").status_code == 404
+        assert client.get("/api/status-page/heartbeat/pub", params={"since": 1e20}).status_code == 400
+        res = client.get("/api/status-page/heartbeat/pub", params={"limit": 100000000})
+        assert res.status_code == 200
+    finally:
+        client.headers["Authorization"] = auth
+
+
+def test_missing_model_columns_are_added_to_existing_tables():
+    from sqlalchemy import create_engine, inspect as sa_inspect, text as sa_text
+    from server.db import models  # noqa: F401  (registers tables)
+    from server.db.database import add_missing_columns
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as conn:
+        conn.execute(sa_text("CREATE TABLE monitors (id INTEGER PRIMARY KEY, name TEXT NOT NULL)"))
+        add_missing_columns(conn)
+        cols = {c["name"] for c in sa_inspect(conn).get_columns("monitors")}
+    assert {"description", "slow_response_threshold_ms"} <= cols
