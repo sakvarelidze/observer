@@ -1496,6 +1496,25 @@ def test_api_key_permissions(client):
     assert res.status_code == 200
 
 
+def test_api_key_records_last_use(client):
+    key = client.post("/api/api-keys", json={"name": "rk", "role": "read"}).json()["key"]
+
+    def last_used():
+        return next(k for k in client.get("/api/api-keys").json() if k["name"] == "rk")["lastUsedAt"]
+
+    assert last_used() is None
+    auth = client.headers.pop("Authorization")
+    assert client.get("/api/monitors", headers={"X-API-Key": key}).status_code == 200
+    client.headers["Authorization"] = auth
+    first = last_used()
+    assert first is not None
+
+    client.headers.pop("Authorization")
+    client.get("/api/monitors", headers={"X-API-Key": key})
+    client.headers["Authorization"] = auth
+    assert last_used() == first  # throttled to one write a minute
+
+
 def test_status_page_uptime_one_down_in_window(client):
     """1 down + 100 ups inside the 24h window → 100/(101) = 99.0099%."""
     from server.db import database, models

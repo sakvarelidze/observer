@@ -350,6 +350,11 @@ async def verify_api_key(
         }
         if api_key.role not in allowed.get(required_role, {required_role}):
             raise HTTPException(status_code=403, detail="insufficientAPIKeyPermissions")
+    now = datetime.datetime.utcnow()
+    # At most one write a minute per key, so a busy integration doesn't turn every read into a write.
+    if api_key.last_used_at is None or now - api_key.last_used_at >= datetime.timedelta(minutes=1):
+        api_key.last_used_at = now
+        await session.commit()
     return api_key
 
 

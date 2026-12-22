@@ -249,6 +249,7 @@ class APIKey(Base):
     expires = Column(DateTime, nullable=True)
     active = Column(Boolean, default=True)
     role = Column(String(16), default="read")
+    last_used_at = Column(DateTime, nullable=True)
 
     def to_json(self):
         now = datetime.datetime.utcnow()
@@ -260,6 +261,7 @@ class APIKey(Base):
             "name": self.name,
             "createdDate": self.created_date.isoformat(),
             "expires": self.expires.isoformat() if self.expires else None,
+            "lastUsedAt": self.last_used_at.isoformat() if self.last_used_at else None,
             "active": self.active,
             "status": status,
             "role": self.role,
