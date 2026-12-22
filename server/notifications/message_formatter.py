@@ -150,6 +150,12 @@ def build_status_message(
     )
     error_msg = hb["error_msg"]
     response_ms = hb["response_ms"]
+    threshold_ms: Optional[int] = None
+    if event == "slow" and heartbeat and heartbeat.get("threshold_ms") is not None:
+        try:
+            threshold_ms = int(heartbeat["threshold_ms"])
+        except (TypeError, ValueError):
+            pass
 
     body: List[str] = []
     if event == "test":
@@ -168,15 +174,8 @@ def build_status_message(
             body.append(error_msg)
         if response_ms is not None:
             body.append(f"Response: {response_ms}ms")
-        # For slow alerts, also surface the threshold so the alert is
-        # self-explanatory ("Response: 5234ms (threshold: 1000ms)").
-        if event == "slow" and heartbeat:
-            threshold_ms = heartbeat.get("threshold_ms")
-            if threshold_ms is not None:
-                try:
-                    body.append(f"Threshold: {int(threshold_ms)}ms")
-                except (TypeError, ValueError):
-                    pass
+        if threshold_ms is not None:
+            body.append(f"Threshold: {threshold_ms}ms")
 
     plain_header = f"{glyph} {title}".strip()
     text = "\n".join([plain_header] + body)
@@ -212,5 +211,6 @@ def build_status_message(
         "url": url,
         "error_msg": error_msg,
         "response_ms": response_ms,
+        "threshold_ms": threshold_ms,
         "event": event,
     }

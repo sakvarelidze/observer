@@ -20,6 +20,7 @@ _SEVERITY_FOR_EVENT = {
     "resumed": "info",
     "test": "info",
     "cert_expiry": "warning",
+    "slow": "warning",
 }
 
 
