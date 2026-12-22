@@ -2646,9 +2646,7 @@ async def get_maintenance(
     )
     m = res.scalar_one_or_none()
     if not m:
-        m = models.Maintenance(id=maintenance_id, data="{}")
-        session.add(m)
-        await session.commit()
+        raise HTTPException(status_code=404, detail="maintenanceNotFound")
     return {"ok": True, "maintenance": {"id": m.id, **(m.data and {"data": m.data})}}
 
 

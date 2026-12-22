@@ -1,5 +1,11 @@
 <template>
-    <div class="v2-maintenance-edit">
+    <ErrorPage
+        v-if="notFound"
+        title="Maintenance window not found"
+        message="There is no maintenance window with this id. It may have been deleted."
+    />
+
+    <div v-else class="v2-maintenance-edit">
         <header class="topbar">
             <router-link to="/maintenance" class="back" title="Back to maintenance">
                 <span class="back-arrow">←</span>
@@ -405,6 +411,7 @@ import Toggle from "../components/Toggle.vue";
 import cronstrue from "cronstrue";
 import CommandPalette from "./CommandPalette.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import ErrorPage from "./ErrorPage.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import { timezoneList } from "../util-frontend";
@@ -468,6 +475,7 @@ export default {
     components: {
         CommandPalette,
         ConfirmDialog,
+        ErrorPage,
         LoaderBars,
         MenuTrigger,
         Toggle,
@@ -478,6 +486,7 @@ export default {
             loading: true,
             saving: false,
             error: null,
+            notFound: false,
             savedRecently: false,
             savedTimer: null,
             pendingDelete: false,
@@ -639,6 +648,7 @@ export default {
         async hydrate() {
             this.loading = true;
             this.error = null;
+            this.notFound = false;
             try {
                 if (this.mode === "edit") {
                     const id = Number(this.routeId);
@@ -703,6 +713,10 @@ export default {
                     this.form = this.emptyForm();
                 }
             } catch (e) {
+                if (e?.response?.status === 404) {
+                    this.notFound = true;
+                    return;
+                }
                 console.warn("hydrate failed", e);
                 this.error = e?.response?.data?.detail || "could not load maintenance";
             } finally {
