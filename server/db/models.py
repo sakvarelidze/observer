@@ -3,6 +3,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    LargeBinary,
     Boolean,
     Float,
     DateTime,
@@ -52,6 +53,19 @@ class User(Base):
     two_fa_temp_secret = Column(String(255), nullable=True)
     two_fa_temp_verified_at = Column(DateTime, nullable=True)
 
+
+
+class Passkey(Base):
+    __tablename__ = "passkeys"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    # base64url of the raw credential id, as browsers report it
+    credential_id = Column(String(512), unique=True, nullable=False)
+    public_key = Column(LargeBinary, nullable=False)
+    sign_count = Column(Integer, nullable=False, default=0)
+    name = Column(String(255), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.datetime.utcnow)
+    last_used_at = Column(DateTime, nullable=True)
 
 class Monitor(Base):
     __tablename__ = "monitors"

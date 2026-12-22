@@ -831,6 +831,7 @@ async def delete_user(
     if not any(pwd_context.verify(req.admin_password, a.password) for a in admins):
         raise HTTPException(status_code=403, detail="invalidAdminPassword")
     await _refuse_removing_last_admin(session, user_id)
+    await session.execute(delete(models.Passkey).where(models.Passkey.user_id == user_id))
     await session.execute(delete(models.User).where(models.User.id == user_id))
     await session.commit()
     return {"ok": True}

@@ -88,7 +88,7 @@ The frontend will be available at `http://localhost:3000`, the API at `http://lo
 
 ## Development
 
-Prereqs: Node 20+, Python 3.9+, npm.
+Prereqs: Node 20+, Python 3.10+, npm.
 
 ```bash
 # Install JS deps
