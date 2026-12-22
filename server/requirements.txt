@@ -2,8 +2,12 @@
 # fast cadence (e.g. add_event_handler, on_event), so unpinned installs
 # silently drift between local and production. Each upper bound covers
 # what's tested today; lift it deliberately when we adopt a new minor.
-fastapi>=0.115,<0.130
-starlette>=0.46,<0.50
+# 0.142+ pulls in opentelemetry-api.
+fastapi>=0.115,<0.142
+# Starlette 1.3.1 fixes Host-header URL spoofing and form-limit DoS
+# (GHSA-86qp-5c8j-p5mr, GHSA-82w8-qh3p-5jfq). It needs Python 3.10+.
+starlette>=1.3.1,<2; python_version >= "3.10"
+starlette>=0.46,<0.50; python_version < "3.10"
 uvicorn>=0.30,<0.40
 pydantic>=2.10,<3.0
 fastapi-utils>=0.8,<0.9
