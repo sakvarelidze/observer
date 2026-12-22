@@ -238,6 +238,10 @@ const app = createApp({
             this.heartbeatList = {};
             this.lastHeartbeatList = {};
             this.dashboardHeartbeatList = {};
+            // The route guard only runs on navigation; logging out doesn't navigate.
+            if (this.$route.matched.some(r => r.meta?.requiresAuth)) {
+                this.$router.replace("/login");
+            }
         },
     },
     methods: {
