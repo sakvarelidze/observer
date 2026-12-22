@@ -25,6 +25,7 @@ from sqlalchemy.orm import selectinload
 from server.settings import DEFAULT_INTERVAL_SECONDS, MIN_INTERVAL_SECONDS
 import asyncio
 import json
+import re
 import traceback
 from zoneinfo import ZoneInfo
 from contextlib import asynccontextmanager
@@ -600,7 +601,10 @@ def create_app() -> FastAPI:
                         status_code=403, content={"detail": "adminRequired"}
                     )
                 return await call_next(request)
-            required = "write" if request.method not in {"GET", "HEAD"} else "read"
+            # GET /api/monitor/{id} returns the monitor's secrets (basic-auth password,
+            # push token, connection strings), so a read key may not use it.
+            reads_secrets = re.fullmatch(r"/api/monitor/\d+/?", path) is not None
+            required = "write" if request.method not in {"GET", "HEAD"} or reads_secrets else "read"
             api_key = request.headers.get("X-API-Key")
             if not api_key:
                 return JSONResponse(

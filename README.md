@@ -195,7 +195,7 @@ Mint API keys under **Settings → API Keys**. Three roles:
 
 | Role        | Can call                |
 | ----------- | ----------------------- |
-| `read`      | `GET` / `HEAD` only     |
+| `read`      | `GET` / `HEAD` only, except `GET /api/monitor/{id}` (it includes the monitor's secrets) |
 | `write`     | All other methods       |
 | `readwrite` | Everything              |
 
