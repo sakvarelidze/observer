@@ -14,8 +14,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import expression
-import datetime
 from .database import Base
+from .. import clock
 
 
 # All `Column(String)` declarations carry an explicit length. SQLite and
@@ -64,7 +64,7 @@ class Passkey(Base):
     public_key = Column(LargeBinary, nullable=False)
     sign_count = Column(Integer, nullable=False, default=0)
     name = Column(String(255), nullable=False)
-    created_at = Column(DateTime, nullable=False, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=clock.utcnow)
     last_used_at = Column(DateTime, nullable=True)
 
 class Monitor(Base):
@@ -245,14 +245,14 @@ class APIKey(Base):
     id = Column(Integer, primary_key=True)
     name = Column(String(255), nullable=False)
     hashed_key = Column(String(255), nullable=False)
-    created_date = Column(DateTime, default=datetime.datetime.utcnow)
+    created_date = Column(DateTime, default=clock.utcnow)
     expires = Column(DateTime, nullable=True)
     active = Column(Boolean, default=True)
     role = Column(String(16), default="read")
     last_used_at = Column(DateTime, nullable=True)
 
     def to_json(self):
-        now = datetime.datetime.utcnow()
+        now = clock.utcnow()
         status = "active" if self.active else "inactive"
         if self.expires and self.expires < now:
             status = "expired"
@@ -273,7 +273,7 @@ class Heartbeat(Base):
     id = Column(Integer, primary_key=True)
     monitor_id = Column(Integer, ForeignKey("monitors.id"), nullable=False)
     status = Column(Integer, nullable=False)
-    time = Column(DateTime, default=datetime.datetime.utcnow)
+    time = Column(DateTime, default=clock.utcnow)
     msg = Column(Text, default="")
     ping = Column(Float)
     important = Column(Boolean, default=False)
@@ -317,7 +317,7 @@ class Incident(Base):
     title = Column(String(255), nullable=False)
     content = Column(Text, nullable=False)
     style = Column(String(32), default="primary")
-    created_date = Column(DateTime, default=datetime.datetime.utcnow)
+    created_date = Column(DateTime, default=clock.utcnow)
     last_updated_date = Column(DateTime)
     pinned = Column(Boolean, default=True)
 

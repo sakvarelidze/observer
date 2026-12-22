@@ -20,6 +20,7 @@ from server.server import create_app
 import server.routers.api as api
 from server.settings import DEFAULT_INTERVAL_SECONDS
 from ldap3.core.exceptions import LDAPBindError, LDAPException
+from server import clock
 
 
 @pytest.fixture
@@ -976,7 +977,7 @@ def test_status_page_heartbeat_anonymous_is_scoped_and_redacted(client, anon_cli
 
     async def setup():
         async with database.async_session_maker() as s:
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             s.add_all([
                 models.Heartbeat(
                     monitor_id=1, status=1, msg="secret-internal-host:5432", time=now
@@ -1087,7 +1088,7 @@ def _seed_event_heartbeats(monitor_id: int):
             await session.execute(
                 delete(models.Heartbeat).where(models.Heartbeat.monitor_id == monitor_id)
             )
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             session.add_all([
                 models.Heartbeat(
                     monitor_id=monitor_id,
@@ -1555,7 +1556,7 @@ def test_status_page_uptime_one_down_in_window(client):
             await s.execute(
                 delete(models.Heartbeat).where(models.Heartbeat.monitor_id == monitor_id)
             )
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             base = now - datetime.timedelta(minutes=220)
             beats = [models.Heartbeat(monitor_id=monitor_id, status=0, time=base)]
             for i in range(100):
@@ -1592,7 +1593,7 @@ def test_status_page_uptime_window_excludes_older_beats(client):
             await s.execute(
                 delete(models.Heartbeat).where(models.Heartbeat.monitor_id == monitor_id)
             )
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             beats = [
                 models.Heartbeat(
                     monitor_id=monitor_id,
@@ -1633,7 +1634,7 @@ def test_status_page_pending_excluded_from_uptime(client):
             await s.execute(
                 delete(models.Heartbeat).where(models.Heartbeat.monitor_id == monitor_id)
             )
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             beats = [
                 models.Heartbeat(
                     monitor_id=monitor_id,
@@ -1677,7 +1678,7 @@ def test_status_page_new_monitor_pending_then_up_is_full_uptime(client):
             )
             monitor = await s.get(models.Monitor, monitor_id)
             interval = monitor.interval or DEFAULT_INTERVAL_SECONDS
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             beats = [
                 models.Heartbeat(
                     monitor_id=monitor_id,
@@ -1717,7 +1718,7 @@ def test_status_page_maintenance_excluded_from_uptime(client):
             await s.execute(
                 delete(models.Heartbeat).where(models.Heartbeat.monitor_id == monitor_id)
             )
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             beats = []
             for i in range(5):
                 beats.append(models.Heartbeat(
@@ -1763,7 +1764,7 @@ def test_status_page_heartbeat_uptime_windows_param(client):
             await s.execute(
                 delete(models.Heartbeat).where(models.Heartbeat.monitor_id == monitor_id)
             )
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             s.add(models.Heartbeat(
                 monitor_id=monitor_id,
                 status=1,
@@ -1796,7 +1797,7 @@ def test_status_page_heartbeat_beats_false_returns_uptime_only(client):
             )
             s.add(models.Heartbeat(
                 monitor_id=1, status=1,
-                time=datetime.datetime.utcnow() - datetime.timedelta(hours=1),
+                time=clock.utcnow() - datetime.timedelta(hours=1),
             ))
             await s.commit()
 
@@ -1827,7 +1828,7 @@ def test_monitor_uptime_endpoint_per_window(client):
             await s.execute(
                 delete(models.Heartbeat).where(models.Heartbeat.monitor_id == monitor_id)
             )
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             s.add_all([
                 models.Heartbeat(
                     monitor_id=monitor_id,
@@ -1871,7 +1872,7 @@ def test_trust_presented_ca_accepts_leaf_certificate(monkeypatch, client):
     subject = issuer = x509.Name(
         [x509.NameAttribute(NameOID.COMMON_NAME, "leaf.example")]
     )
-    now = datetime.datetime.utcnow()
+    now = clock.utcnow()
     cert = (
         x509.CertificateBuilder()
         .subject_name(subject)
@@ -1957,7 +1958,7 @@ def test_trust_presented_ca_clears_tls_failure_event(monkeypatch, client):
 
     from server.db import database, models
 
-    now = datetime.datetime.utcnow()
+    now = clock.utcnow()
 
     ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Observer Test CA")])
@@ -2044,7 +2045,7 @@ def test_http_monitor_presented_ca_fallback_accepts_self_signed(
     from server.monitor_types.http import HTTPMonitor
     import server.monitor_types.http as http_module
 
-    now = datetime.datetime.utcnow()
+    now = clock.utcnow()
 
     root_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     root_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Zerodev Root CA")])
@@ -2282,10 +2283,10 @@ def test_is_monitor_in_active_maintenance(client):
         json={"id": 1, "name": "A", "url": "http://example.com"},
     )
 
-    past = (datetime.datetime.utcnow() - datetime.timedelta(hours=1)).isoformat()
-    future = (datetime.datetime.utcnow() + datetime.timedelta(hours=1)).isoformat()
-    far_past = (datetime.datetime.utcnow() - datetime.timedelta(days=2)).isoformat()
-    yesterday = (datetime.datetime.utcnow() - datetime.timedelta(days=1)).isoformat()
+    past = (clock.utcnow() - datetime.timedelta(hours=1)).isoformat()
+    future = (clock.utcnow() + datetime.timedelta(hours=1)).isoformat()
+    far_past = (clock.utcnow() - datetime.timedelta(days=2)).isoformat()
+    yesterday = (clock.utcnow() - datetime.timedelta(days=1)).isoformat()
 
     async def _check(maint_data: dict) -> bool:
         async with async_session_maker() as session:

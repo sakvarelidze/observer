@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from server.server import create_app
 from server.notification_providers import get_provider
 from server.db import init_db, database, models
+from server import clock
 
 
 @pytest.fixture
@@ -508,7 +509,7 @@ async def test_heartbeat_pruner_deletes_old_rows(tmp_path):
 
     async with database.async_session_maker() as session:
         session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
-        now = datetime.datetime.utcnow()
+        now = clock.utcnow()
         # 10 days old (kept), 200 days old (pruned at default 180-day retention)
         session.add(models.Heartbeat(monitor_id=1, status=1, time=now - datetime.timedelta(days=10), msg="recent"))
         session.add(models.Heartbeat(monitor_id=1, status=0, time=now - datetime.timedelta(days=200), msg="ancient"))
@@ -535,7 +536,7 @@ async def test_heartbeat_pruner_honors_setting(tmp_path):
     async with database.async_session_maker() as session:
         session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
         session.add(models.Setting(key="keepDataPeriodDays", value=_json.dumps(7)))
-        now = datetime.datetime.utcnow()
+        now = clock.utcnow()
         # With a 7-day window, the 10-day-old row should now be pruned.
         session.add(models.Heartbeat(monitor_id=1, status=1, time=now - datetime.timedelta(days=2), msg="kept"))
         session.add(models.Heartbeat(monitor_id=1, status=0, time=now - datetime.timedelta(days=10), msg="pruned"))
@@ -556,7 +557,7 @@ async def test_heartbeat_pruner_zero_days_is_noop(tmp_path):
     async with database.async_session_maker() as session:
         session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
         session.add(models.Setting(key="keepDataPeriodDays", value=_json.dumps(0)))
-        now = datetime.datetime.utcnow()
+        now = clock.utcnow()
         session.add(models.Heartbeat(monitor_id=1, status=1, time=now, msg="now"))
         session.add(models.Heartbeat(monitor_id=1, status=0, time=now - datetime.timedelta(days=10000), msg="ancient"))
         await session.commit()
@@ -578,7 +579,7 @@ async def test_load_last_heartbeats_returns_latest_per_monitor(tmp_path):
     async with database.async_session_maker() as session:
         for mid, name in [(1, "a"), (2, "b"), (3, "c")]:
             session.add(models.Monitor(id=mid, name=name, type="http", url="http://x", interval=60))
-        now = datetime.datetime.utcnow()
+        now = clock.utcnow()
 
         # Monitor 1: three heartbeats, newest is "1-newest"
         session.add(models.Heartbeat(monitor_id=1, status=1, time=now - datetime.timedelta(minutes=10), msg="1-old"))
@@ -615,7 +616,6 @@ async def test_load_last_heartbeats_empty_input(tmp_path):
 async def test_load_last_heartbeats_tiebreaks_on_id(tmp_path):
     """Two heartbeats sharing an exact time pick the one with the
     higher id (most recent insert)."""
-    import datetime
     from server.server import _load_last_heartbeats
 
     _set_db_url(tmp_path, "lhb_tie.db")
@@ -623,7 +623,7 @@ async def test_load_last_heartbeats_tiebreaks_on_id(tmp_path):
 
     async with database.async_session_maker() as session:
         session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
-        ts = datetime.datetime.utcnow()
+        ts = clock.utcnow()
         # Two rows with the same exact time.
         session.add(models.Heartbeat(monitor_id=1, status=1, time=ts, msg="first"))
         session.add(models.Heartbeat(monitor_id=1, status=0, time=ts, msg="second"))
@@ -662,7 +662,7 @@ def test_ping_stats_buckets_default_24h(tmp_path):
         async def seed():
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
-                now = datetime.datetime.utcnow()
+                now = clock.utcnow()
                 # 3 probes inside the last 10-min bucket, 2 inside the
                 # 50-60-min-ago window (separate bucket).
                 for offset_min, ping in [(2, 100), (3, 200), (4, 150), (52, 300), (55, 400)]:
@@ -718,7 +718,7 @@ def test_uptime_daily_buckets(tmp_path):
         async def seed():
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
-                now = datetime.datetime.utcnow()
+                now = clock.utcnow()
                 # Today: 4 probes, 3 up = 75% uptime
                 for offset_min, status in [(2, 1), (3, 1), (4, 1), (5, 0)]:
                     session.add(models.Heartbeat(
@@ -780,7 +780,7 @@ def test_incidents_groups_consecutive_down_runs(tmp_path):
         async def seed():
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
-                base = datetime.datetime.utcnow() - datetime.timedelta(hours=4)
+                base = clock.utcnow() - datetime.timedelta(hours=4)
                 # UP UP DOWN DOWN DOWN UP UP DOWN DOWN UP, two incidents.
                 seq = [
                     (0, 1), (1, 1),
@@ -833,7 +833,7 @@ def test_incidents_pending_does_not_split_a_run(tmp_path):
         async def seed():
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
-                base = datetime.datetime.utcnow() - datetime.timedelta(hours=2)
+                base = clock.utcnow() - datetime.timedelta(hours=2)
                 # UP DOWN PENDING DOWN UP, one incident, not two.
                 seq = [
                     (0, 1), (1, 0), (2, 2), (3, 0), (4, 1),
@@ -863,7 +863,7 @@ def test_incidents_ongoing_is_marked(tmp_path):
         async def seed():
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
-                base = datetime.datetime.utcnow() - datetime.timedelta(minutes=5)
+                base = clock.utcnow() - datetime.timedelta(minutes=5)
                 # UP DOWN DOWN, still down at request time.
                 seq = [(0, 1), (1, 0), (2, 0)]
                 for offset, status in seq:
@@ -908,7 +908,7 @@ def test_uptime_badge_renders_svg_with_correct_color(tmp_path):
                 session.add(models.Monitor(id=3, name="down", type="http", url="http://x", interval=60))
                 session.add(models.Monitor(id=4, name="empty", type="http", url="http://x", interval=60))
                 session.add(_public_page(1, 2, 3, 4))
-                now = datetime.datetime.utcnow()
+                now = clock.utcnow()
                 # Monitor 1: 100/100 = 100% (OK)
                 for i in range(100):
                     session.add(models.Heartbeat(monitor_id=1, status=1, ping=100,
@@ -954,7 +954,6 @@ def test_uptime_badge_renders_svg_with_correct_color(tmp_path):
 
 def test_uptime_badge_label_override(tmp_path):
     """`?label=foo` overrides the default 'uptime' label."""
-    import datetime
 
     client = _ping_stats_test_setup(tmp_path, "badge_label.db")
     try:
@@ -963,7 +962,7 @@ def test_uptime_badge_label_override(tmp_path):
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
                 session.add(_public_page(1))
                 session.add(models.Heartbeat(monitor_id=1, status=1, ping=100,
-                    time=datetime.datetime.utcnow()))
+                    time=clock.utcnow()))
                 await session.commit()
         asyncio.run(seed())
         client.headers.pop("Authorization", None)
@@ -1004,7 +1003,7 @@ def test_uptime_daily_excludes_pending_and_maintenance(tmp_path):
         async def seed():
             async with database.async_session_maker() as session:
                 session.add(models.Monitor(id=1, name="m", type="http", url="http://x", interval=60))
-                now = datetime.datetime.utcnow()
+                now = clock.utcnow()
                 # Today: 4 UP, 1 PENDING, 1 MAINTENANCE, only the
                 # four UPs are valid up/down samples, so uptime is 100%.
                 for offset_min, status in [(2, 1), (3, 1), (4, 1), (5, 1), (6, 2), (7, 3)]:
