@@ -1,7 +1,7 @@
 <template>
     <div class="settings-page">
         <header class="page-head">
-            <h2 class="page-title">Reverse Proxy</h2>
+            <h2 class="page-title">Reverse proxy</h2>
             <p class="page-sub">trust upstream proxy headers and run a Cloudflare tunnel directly from this instance.</p>
         </header>
 
@@ -17,20 +17,13 @@
                         <span class="field-label">trust X-Forwarded-* headers</span>
                         <span class="field-help">turn on when Observer sits behind nginx, Caddy, Cloudflare, or any other reverse proxy that rewrites client IPs in headers. when off, Observer treats the connecting peer as the source of every request.</span>
                     </div>
-                    <button
-                        type="button"
-                        class="toggle"
-                        :class="{ on: !!settings.trustProxy }"
-                        role="switch"
-                        :aria-checked="settings.trustProxy ? 'true' : 'false'"
-                        @click="toggleTrustProxy"
-                    >
-                        <span class="toggle-label">{{ settings.trustProxy ? "trusted" : "ignored" }}</span>
-                        <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                    </button>
+                    <Toggle
+                        :model-value="!!settings.trustProxy"
+                        aria-label="trust X-Forwarded headers"
+                        @update:model-value="toggleTrustProxy"
+                    />
                 </div>
-                <span v-if="settingsError" class="form-error">{{ settingsError }}</span>
-                <span v-else-if="settingsSaved" class="form-saved">saved</span>
+                <span v-if="settingsError" class="form-error" role="alert">{{ settingsError }}</span>
             </div>
         </section>
 
@@ -150,19 +143,21 @@
 <script>
 import LoaderBars from "../LoaderBars.vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
+import Toggle from "../../components/Toggle.vue";
 
 export default {
     name: "SettingsReverseProxy",
-    components: { LoaderBars,
-        ConfirmDialog },
+    components: {
+        ConfirmDialog,
+        LoaderBars,
+        Toggle,
+    },
     data() {
         return {
             // trustProxy setting
             settings: { trustProxy: false },
             settingsLoading: true,
             settingsError: null,
-            settingsSaved: false,
-            settingsSavedTimer: null,
 
             // Cloudflared
             cfLoading: true,
@@ -198,7 +193,6 @@ export default {
         this.fetchCloudflared();
     },
     beforeUnmount() {
-        clearTimeout(this.settingsSavedTimer);
         clearTimeout(this.cfActionTimer);
     },
     methods: {
@@ -218,16 +212,10 @@ export default {
             const original = this.settings.trustProxy;
             this.settings.trustProxy = !original;
             this.settingsError = null;
-            this.settingsSaved = false;
             try {
                 await this.$root.api.post("/settings", {
                     settings: { trustProxy: this.settings.trustProxy },
                 });
-                this.settingsSaved = true;
-                clearTimeout(this.settingsSavedTimer);
-                this.settingsSavedTimer = setTimeout(() => {
-                    this.settingsSaved = false;
-                }, 2000);
             } catch (e) {
                 this.settings.trustProxy = original;
                 this.settingsError = e?.response?.data?.detail || e?.message || "could not save";
@@ -429,61 +417,12 @@ export default {
     code {
         font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
-        font-size: 10.5px;
+        font-size: 11px;
         padding: 1px 5px;
         background: var(--bg-soft);
         border: 1px solid var(--border);
         border-radius: 4px;
         color: var(--text-muted);
-    }
-}
-
-.toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text-muted);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on {
-        color: hsl(142 71% 70%);
-        .toggle-track {
-            background: hsl(142 71% 45% / 0.22);
-            border-color: hsl(142 71% 45% / 0.5);
-        }
-        .toggle-thumb {
-            transform: translateX(16px);
-            background: hsl(142 71% 60%);
-        }
     }
 }
 
@@ -555,7 +494,7 @@ export default {
     &.tone-on {
         background: hsl(142 71% 45% / 0.14);
         border-color: hsl(142 71% 45% / 0.45);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
 
         .status-pill-dot {
             background: hsl(142 71% 45%);
@@ -589,8 +528,8 @@ export default {
         text-align: left;
     }
 
-    .form-error { color: hsl(0 84% 65%); }
-    .form-saved { color: hsl(142 71% 65%); }
+    .form-error { color: theme-text(0, 84%, 65%); }
+    .form-saved { color: theme-text(142, 71%, 65%); }
 }
 
 .info-banner {
@@ -661,7 +600,7 @@ export default {
     &.tone-warn {
         border-color: hsl(38 92% 50% / 0.4);
         background: hsl(38 92% 50% / 0.06);
-        color: hsl(38 92% 70%);
+        color: theme-text(38, 92%, 70%);
 
         .info-dot {
             background: hsl(38 92% 50%);
@@ -672,7 +611,7 @@ export default {
     &.tone-error {
         border-color: hsl(0 84% 60% / 0.4);
         background: hsl(0 84% 60% / 0.06);
-        color: hsl(0 84% 75%);
+        color: theme-text(0, 84%, 75%);
 
         .info-dot {
             background: hsl(0 84% 60%);
@@ -708,12 +647,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }
@@ -721,12 +660,12 @@ export default {
     &.danger-outline {
         background: transparent;
         border-color: hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(0 84% 60% / 0.12);
             border-color: hsl(0 84% 60% / 0.7);
-            color: hsl(0 84% 80%);
+            color: theme-text(0, 84%, 80%);
         }
     }
 }
@@ -738,6 +677,6 @@ export default {
     letter-spacing: 0.08em;
 }
 
-.form-error { color: hsl(0 84% 65%); }
-.form-saved { color: hsl(142 71% 65%); }
+.form-error { color: theme-text(0, 84%, 65%); }
+.form-saved { color: theme-text(142, 71%, 65%); }
 </style>

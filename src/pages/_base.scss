@@ -1,3 +1,5 @@
+@use "sass:string";
+
 // Shared design layer for v2 pages. Imported from each v2 component's
 // scoped <style> block; SCSS variables and mixins resolve at compile
 // time, keyframes are emitted into each importing component's scope.
@@ -10,6 +12,13 @@
 // Easing, every v2 motion uses this curve. Snappy out, soft in.
 // -----------------------------------------------------------------
 $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+// Coloured text (green "up", red errors, amber warnings) written for the dark
+// theme. Unchanged in dark; in light the lightness is mirrored so pale tints
+// become dark enough to read on white. Usage: color: theme-text(142, 71%, 70%);
+@function theme-text($hue, $sat, $light) {
+    @return string.unquote("hsl(#{$hue} #{$sat} calc(var(--text-l-sign) * #{$light} + var(--text-l-base)))");
+}
 
 // -----------------------------------------------------------------
 // Surface tokens. Apply on the page root so descendants can read
@@ -36,6 +45,9 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 // the bold default (0.55) for visible halos on small marks; the page
 // shell uses a softer value (~0.18) for an ambient background tint.
 @mixin v2-status-tokens($glow: 0.55) {
+    // Status colours are mid-tones: fine as fills, too pale as text on a light page.
+    --status-text: color-mix(in srgb, var(--status), black var(--status-darken));
+
     &.status-up {
         --status: hsl(142 71% 45%);
         --status-glow: hsl(142 71% 45% / #{$glow});
@@ -161,4 +173,11 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 @keyframes v2-loader-bar {
     0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
     50% { transform: scaleY(1); opacity: 1; }
+}
+
+// icon.svg is drawn in white; masking it lets the logo take the theme's text colour.
+@mixin logo-mark {
+    display: block;
+    background: var(--text);
+    mask: url("/icon.svg") center / contain no-repeat;
 }

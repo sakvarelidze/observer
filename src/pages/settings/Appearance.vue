@@ -234,12 +234,12 @@ export default {
 
         &.tone-light {
             background: hsl(48 92% 50% / 0.18);
-            color: hsl(48 92% 70%);
+            color: theme-text(48, 92%, 70%);
         }
 
         &.tone-dark {
             background: hsl(217 91% 60% / 0.18);
-            color: hsl(217 91% 70%);
+            color: theme-text(217, 91%, 70%);
         }
 
         &.tone-auto {

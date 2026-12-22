@@ -45,7 +45,6 @@ export default {
 
             if (res.type === "statusPageMatchedDomain") {
                 this.statusPageSlug = res.statusPageSlug;
-                this.$root.forceStatusPageTheme = true;
 
             } else {
                 const setup = (await this.$root.api.get("/setup-needed")).data;

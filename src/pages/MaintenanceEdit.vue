@@ -46,16 +46,7 @@
                             <span class="field-label">enabled</span>
                             <div class="row-toggle">
                                 <span class="toggle-label-text">{{ form.active ? "this window is active" : "paused (won't fire even if scheduled)" }}</span>
-                                <button
-                                    type="button"
-                                    class="toggle"
-                                    :class="{ on: form.active }"
-                                    role="switch"
-                                    :aria-checked="form.active ? 'true' : 'false'"
-                                    @click="form.active = !form.active"
-                                >
-                                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                                </button>
+                                <Toggle v-model="form.active" aria-label="maintenance window enabled" />
                             </div>
                         </div>
                     </div>
@@ -410,6 +401,7 @@
 </template>
 
 <script>
+import Toggle from "../components/Toggle.vue";
 import cronstrue from "cronstrue";
 import CommandPalette from "./CommandPalette.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
@@ -473,10 +465,13 @@ function pad(n) {
 
 export default {
     name: "MaintenanceEdit",
-    components: { CommandPalette,
+    components: {
+        CommandPalette,
         ConfirmDialog,
         LoaderBars,
-        MenuTrigger },
+        MenuTrigger,
+        Toggle,
+    },
     data() {
         return {
             form: this.emptyForm(),
@@ -1034,7 +1029,7 @@ export default {
     gap: 6px;
 
     .req {
-        color: hsl(0 84% 60%);
+        color: theme-text(0, 84%, 60%);
         margin-left: 2px;
     }
 }
@@ -1100,6 +1095,8 @@ export default {
 }
 
 .row-toggle {
+    --toggle-on: 38 92%;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1111,47 +1108,6 @@ export default {
     .toggle-label-text {
         font-size: 12.5px;
         color: var(--text);
-    }
-}
-
-.toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-        display: inline-block;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on .toggle-track {
-        background: hsl(38 92% 50% / 0.22);
-        border-color: hsl(38 92% 50% / 0.5);
-    }
-
-    &.on .toggle-thumb {
-        transform: translateX(16px);
-        background: hsl(38 92% 60%);
     }
 }
 
@@ -1184,7 +1140,7 @@ export default {
         background: hsl(38 92% 50% / 0.12);
         border-color: hsl(38 92% 50% / 0.55);
 
-        .strategy-name { color: hsl(38 92% 75%); }
+        .strategy-name { color: theme-text(38, 92%, 75%); }
     }
 
     .strategy-name {
@@ -1228,7 +1184,7 @@ export default {
     &.active {
         background: hsl(38 92% 50% / 0.18);
         border-color: hsl(38 92% 50% / 0.55);
-        color: hsl(38 92% 75%);
+        color: theme-text(38, 92%, 75%);
     }
 
     &.compact {
@@ -1342,12 +1298,12 @@ export default {
 }
 
 .inline-link {
-    color: hsl(38 92% 70%);
+    color: theme-text(38, 92%, 70%);
     text-decoration: underline;
     text-decoration-color: hsl(38 92% 50% / 0.4);
     text-underline-offset: 2px;
 
-    &:hover { color: hsl(38 92% 80%); }
+    &:hover { color: theme-text(38, 92%, 80%); }
 }
 
 .form-foot {
@@ -1366,8 +1322,8 @@ export default {
         text-align: left;
     }
 
-    .form-error { color: hsl(0 84% 65%); }
-    .form-saved { color: hsl(142 71% 65%); }
+    .form-error { color: theme-text(0, 84%, 65%); }
+    .form-saved { color: theme-text(142, 71%, 65%); }
 }
 
 .action {
@@ -1398,12 +1354,12 @@ export default {
     &.primary {
         background: hsl(38 92% 50% / 0.18);
         border-color: hsl(38 92% 50% / 0.5);
-        color: hsl(38 92% 70%);
+        color: theme-text(38, 92%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(38 92% 50% / 0.28);
             border-color: hsl(38 92% 50% / 0.75);
-            color: hsl(38 92% 80%);
+            color: theme-text(38, 92%, 80%);
             transform: translateY(-1px);
         }
     }
@@ -1411,12 +1367,12 @@ export default {
     &.danger-outline {
         background: transparent;
         border-color: hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(0 84% 60% / 0.12);
             border-color: hsl(0 84% 60% / 0.7);
-            color: hsl(0 84% 80%);
+            color: theme-text(0, 84%, 80%);
         }
     }
 }

@@ -277,12 +277,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }
@@ -290,12 +290,12 @@ export default {
     &.danger-solid {
         background: hsl(0 84% 60% / 0.2);
         border-color: hsl(0 84% 60% / 0.55);
-        color: hsl(0 84% 75%);
+        color: theme-text(0, 84%, 75%);
 
         &:hover:not(:disabled) {
             background: hsl(0 84% 60% / 0.3);
             border-color: hsl(0 84% 60% / 0.8);
-            color: hsl(0 84% 85%);
+            color: theme-text(0, 84%, 85%);
             transform: translateY(-1px);
         }
     }

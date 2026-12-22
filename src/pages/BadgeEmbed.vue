@@ -264,7 +264,7 @@ export default {
     &:hover { color: var(--text); }
     &.active {
         background: hsl(142 71% 45% / 0.16);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
     }
 }
 
@@ -297,7 +297,7 @@ export default {
 }
 
 .snippet-label {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--text-faint);
@@ -330,7 +330,7 @@ export default {
     appearance: none;
     background: hsl(142 71% 45% / 0.14);
     border: 1px solid hsl(142 71% 45% / 0.45);
-    color: hsl(142 71% 70%);
+    color: theme-text(142, 71%, 70%);
     font-family: inherit;
     font-size: 11px;
     text-transform: uppercase;
@@ -344,7 +344,7 @@ export default {
     &:hover {
         background: hsl(142 71% 45% / 0.22);
         border-color: hsl(142 71% 45% / 0.7);
-        color: hsl(142 71% 80%);
+        color: theme-text(142, 71%, 80%);
     }
 }
 

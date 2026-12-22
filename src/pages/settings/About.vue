@@ -36,38 +36,25 @@
                             <span class="field-label">check for updates</span>
                             <span class="field-help">poll the upstream releases page periodically and show a banner when a newer version is available.</span>
                         </div>
-                        <button
-                            type="button"
-                            class="toggle"
-                            :class="{ on: !!settings.checkUpdate }"
-                            role="switch"
-                            :aria-checked="settings.checkUpdate ? 'true' : 'false'"
-                            @click="toggle('checkUpdate')"
-                        >
-                            <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                            <span class="toggle-label">{{ settings.checkUpdate ? "on" : "off" }}</span>
-                        </button>
+                        <Toggle
+                            :model-value="!!settings.checkUpdate"
+                            aria-label="check for updates"
+                            @update:model-value="toggle('checkUpdate')"
+                        />
                     </div>
                     <div class="row-toggle" :class="{ 'is-disabled': !settings.checkUpdate }">
                         <div class="toggle-text">
                             <span class="field-label">include beta releases</span>
                             <span class="field-help">flag pre-release builds in the same banner. only meaningful when "check for updates" is on.</span>
                         </div>
-                        <button
-                            type="button"
-                            class="toggle"
-                            :class="{ on: !!settings.checkBeta && !!settings.checkUpdate }"
-                            role="switch"
-                            :aria-checked="settings.checkBeta ? 'true' : 'false'"
+                        <Toggle
+                            :model-value="!!settings.checkBeta && !!settings.checkUpdate"
                             :disabled="!settings.checkUpdate"
-                            @click="toggle('checkBeta')"
-                        >
-                            <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                            <span class="toggle-label">{{ settings.checkBeta ? "on" : "off" }}</span>
-                        </button>
+                            aria-label="include beta releases"
+                            @update:model-value="toggle('checkBeta')"
+                        />
                     </div>
-                    <span v-if="error" class="form-error">{{ error }}</span>
-                    <span v-else-if="savedRecently" class="form-saved">saved</span>
+                    <span v-if="error" class="form-error" role="alert">{{ error }}</span>
                 </div>
             </section>
 
@@ -99,18 +86,20 @@
 
 <script>
 import LoaderBars from "../LoaderBars.vue";
+import Toggle from "../../components/Toggle.vue";
 
 export default {
     name: "SettingsAbout",
-    components: { LoaderBars },
+    components: {
+        LoaderBars,
+        Toggle,
+    },
     data() {
         return {
             settings: { checkUpdate: false,
                 checkBeta: false },
             loading: true,
             error: null,
-            savedRecently: false,
-            savedTimer: null,
             links: [
                 {
                     label: "Source code",
@@ -156,9 +145,6 @@ export default {
     mounted() {
         this.fetchSettings();
     },
-    beforeUnmount() {
-        clearTimeout(this.savedTimer);
-    },
     methods: {
         async fetchSettings() {
             this.loading = true;
@@ -194,14 +180,8 @@ export default {
         },
         async persist(settings, onError) {
             this.error = null;
-            this.savedRecently = false;
             try {
                 await this.$root.api.post("/settings", { settings });
-                this.savedRecently = true;
-                clearTimeout(this.savedTimer);
-                this.savedTimer = setTimeout(() => {
-                    this.savedRecently = false;
-                }, 2000);
             } catch (e) {
                 this.error = e?.response?.data?.detail || e?.message || "could not save";
                 if (onError) {
@@ -310,7 +290,7 @@ export default {
     background: hsl(38 92% 50% / 0.08);
     border: 1px solid hsl(38 92% 50% / 0.4);
     border-radius: 8px;
-    color: hsl(38 92% 70%);
+    color: theme-text(38, 92%, 70%);
     font-size: 12.5px;
     line-height: 1.5;
 }
@@ -350,66 +330,12 @@ export default {
     line-height: 1.5;
 }
 
-.toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text-muted);
+.form-error {
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on {
-        color: hsl(142 71% 70%);
-        .toggle-track {
-            background: hsl(142 71% 45% / 0.22);
-            border-color: hsl(142 71% 45% / 0.5);
-        }
-        .toggle-thumb {
-            transform: translateX(16px);
-            background: hsl(142 71% 60%);
-        }
-    }
-
-    &:disabled { cursor: not-allowed; }
+    color: theme-text(0, 84%, 65%);
 }
-
-.form-error,
-.form-saved {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-
-.form-error { color: hsl(0 84% 65%); }
-.form-saved { color: hsl(142 71% 65%); }
 
 .links-list {
     display: flex;
@@ -444,7 +370,7 @@ export default {
         justify-content: center;
         border-radius: 8px;
         background: hsl(217 91% 60% / 0.12);
-        color: hsl(217 91% 75%);
+        color: theme-text(217, 91%, 75%);
         font-size: 13px;
     }
 

@@ -42,28 +42,10 @@
             </label>
 
             <div class="toggle-row">
-                <button
-                    type="button"
-                    class="form-toggle"
-                    :class="{ on: draft.active }"
-                    role="switch"
-                    :aria-checked="draft.active ? 'true' : 'false'"
-                    @click="draft.active = !draft.active"
-                >
-                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                    <span class="toggle-label">{{ draft.active ? "active" : "disabled" }}</span>
-                </button>
-                <button
-                    type="button"
-                    class="form-toggle"
-                    :class="{ on: draft.isDefault }"
-                    role="switch"
-                    :aria-checked="draft.isDefault ? 'true' : 'false'"
-                    @click="draft.isDefault = !draft.isDefault"
-                >
-                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                    <span class="toggle-label">default</span>
-                </button>
+                <span class="field-label">active</span>
+                <Toggle v-model="draft.active" aria-label="active" />
+                <span class="field-label">default</span>
+                <Toggle v-model="draft.isDefault" aria-label="default channel" />
                 <span class="toggle-help">a "default" channel is auto-attached to new monitors that don't pick any.</span>
             </div>
         </div>
@@ -97,8 +79,11 @@
 </template>
 
 <script>
+import Toggle from "../../components/Toggle.vue";
+
 export default {
     name: "ChannelForm",
+    components: { Toggle },
     props: {
         mode: { type: String,
             required: true },
@@ -196,7 +181,7 @@ export default {
     letter-spacing: 0.08em;
     color: var(--text-muted);
 
-    .req { color: hsl(0 84% 60%); margin-left: 2px; }
+    .req { color: theme-text(0, 84%, 60%); margin-left: 2px; }
 }
 
 .input {
@@ -227,56 +212,6 @@ export default {
     flex-wrap: wrap;
 }
 
-.form-toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on {
-        color: hsl(142 71% 70%);
-
-        .toggle-track {
-            background: hsl(142 71% 45% / 0.22);
-            border-color: hsl(142 71% 45% / 0.5);
-        }
-        .toggle-thumb {
-            transform: translateX(16px);
-            background: hsl(142 71% 60%);
-        }
-    }
-}
-
 .toggle-help {
     flex-basis: 100%;
     font-size: 11px;
@@ -298,7 +233,7 @@ export default {
         flex: 1;
         text-align: left;
         font-size: 12px;
-        color: hsl(0 84% 65%);
+        color: theme-text(0, 84%, 65%);
     }
 }
 
@@ -332,12 +267,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

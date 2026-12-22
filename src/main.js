@@ -116,6 +116,7 @@ const app = createApp({
             appName: appName,
             info: {},
             monitorList: {},
+            monitorListLoaded: false,
             lastHeartbeatList: {},
             heartbeatList: {},
             dashboardHeartbeatList: {},
@@ -235,6 +236,7 @@ const app = createApp({
             this.heartbeatRefreshTimer = null;
             this.monitorListRefreshTimer = null;
             this.monitorList = {};
+            this.monitorListLoaded = false;
             this.heartbeatList = {};
             this.lastHeartbeatList = {};
             this.dashboardHeartbeatList = {};
@@ -280,6 +282,7 @@ const app = createApp({
                     for (const m of monitors) {
                         this.monitorList[m.id] = m;
                     }
+                    this.monitorListLoaded = true;
                 }
 
                 // Heartbeats fill the tiles with live status, so kick that
@@ -627,6 +630,7 @@ const app = createApp({
                     const nextIDs = new Set(Object.keys(next));
                     const hasNew = [...nextIDs].some(id => !prevIDs.has(id));
                     this.monitorList = next;
+                    this.monitorListLoaded = true;
                     if (hasNew) {
                         this.refreshHeartbeatData().catch(() => {});
                     }

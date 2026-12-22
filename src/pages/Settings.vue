@@ -82,7 +82,7 @@ export default {
                             icon: "filter",
                             to: "/settings/tags" },
                         { id: "monitor-history",
-                            label: "Monitor History",
+                            label: "Monitor history",
                             icon: "stream",
                             to: "/settings/monitor-history" },
                     ],
@@ -99,7 +99,7 @@ export default {
                             icon: "award",
                             to: "/settings/security" },
                         { id: "api-keys",
-                            label: "API Keys",
+                            label: "API keys",
                             icon: "link",
                             to: "/settings/api-keys" },
                     ],
@@ -112,7 +112,7 @@ export default {
                             icon: "list",
                             to: "/settings/users" },
                         { id: "reverse-proxy",
-                            label: "Reverse Proxy",
+                            label: "Reverse proxy",
                             icon: "external-link-square-alt",
                             to: "/settings/reverse-proxy" },
                         { id: "ldap",
@@ -126,6 +126,21 @@ export default {
                     ],
                 },
             ];
+        },
+    },
+    watch: {
+        "$route.path"() {
+            this.$nextTick(this.revealActiveTab);
+        },
+    },
+    mounted() {
+        this.revealActiveTab();
+    },
+    methods: {
+        // On narrow screens the nav is a scrolling row; keep the current tab visible.
+        revealActiveTab() {
+            this.$el.querySelector?.(".nav-item.active")?.scrollIntoView({ block: "nearest",
+                inline: "nearest" });
         },
     },
 };
@@ -209,7 +224,7 @@ export default {
 }
 
 .nav-group-label {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.14em;
     color: var(--text-faint);
@@ -245,7 +260,7 @@ export default {
 
     &.active {
         background: hsl(142 71% 45% / 0.10);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
     }
 
     &.disabled {
@@ -267,7 +282,7 @@ export default {
     }
 
     .nav-item-tag {
-        font-size: 9px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.12em;
         padding: 1px 5px;
@@ -317,8 +332,28 @@ export default {
         gap: 20px;
     }
 
+    // One scrolling row of tabs, so the page itself starts on the first screen.
     .settings-nav {
         position: static;
+        flex-direction: row;
+        gap: 2px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin: 0 -16px;
+        padding: 0 16px;
+    }
+
+    .nav-group-label {
+        display: none;
+    }
+
+    .nav-group {
+        flex-direction: row;
+        margin: 0;
+    }
+
+    .nav-item {
+        white-space: nowrap;
     }
 }
 </style>

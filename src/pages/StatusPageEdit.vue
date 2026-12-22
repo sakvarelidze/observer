@@ -67,16 +67,7 @@
                                 <span class="field-label">visibility</span>
                                 <div class="row-toggle">
                                     <span class="toggle-label-text">{{ form.public ? "public" : "private" }}</span>
-                                    <button
-                                        type="button"
-                                        class="toggle"
-                                        :class="{ on: form.public }"
-                                        role="switch"
-                                        :aria-checked="form.public ? 'true' : 'false'"
-                                        @click="form.public = !form.public"
-                                    >
-                                        <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                                    </button>
+                                    <Toggle v-model="form.public" aria-label="public" />
                                 </div>
                                 <span class="field-help">private pages still resolve at the URL but require a logged-in admin.</span>
                             </div>
@@ -251,6 +242,7 @@
 </template>
 
 <script>
+import Toggle from "../components/Toggle.vue";
 import CommandPalette from "./CommandPalette.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import LoaderBars from "./LoaderBars.vue";
@@ -274,10 +266,13 @@ function nextGroupKey() {
 
 export default {
     name: "StatusPageEdit",
-    components: { CommandPalette,
+    components: {
+        CommandPalette,
         ConfirmDialog,
         LoaderBars,
-        MenuTrigger },
+        MenuTrigger,
+        Toggle,
+    },
     props: {
         slug: {
             type: String,
@@ -682,7 +677,7 @@ export default {
     gap: 6px;
 
     .req {
-        color: hsl(0 84% 60%);
+        color: theme-text(0, 84%, 60%);
         margin-left: 2px;
     }
 }
@@ -792,47 +787,6 @@ export default {
     }
 }
 
-.toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-        display: inline-block;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on .toggle-track {
-        background: hsl(142 71% 45% / 0.22);
-        border-color: hsl(142 71% 45% / 0.5);
-    }
-
-    &.on .toggle-thumb {
-        transform: translateX(16px);
-        background: hsl(142 71% 60%);
-    }
-}
-
 .groups-body {
     gap: 16px;
 }
@@ -889,7 +843,7 @@ export default {
 
     &.danger:hover:not(:disabled) {
         background: hsl(0 84% 60% / 0.12);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
         border-color: hsl(0 84% 60% / 0.4);
     }
 }
@@ -975,8 +929,8 @@ export default {
         text-align: left;
     }
 
-    .form-error { color: hsl(0 84% 65%); }
-    .form-saved { color: hsl(142 71% 65%); }
+    .form-error { color: theme-text(0, 84%, 65%); }
+    .form-saved { color: theme-text(142, 71%, 65%); }
 }
 
 .action {
@@ -1011,12 +965,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }
@@ -1024,12 +978,12 @@ export default {
     &.danger-outline {
         background: transparent;
         border-color: hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(0 84% 60% / 0.12);
             border-color: hsl(0 84% 60% / 0.7);
-            color: hsl(0 84% 80%);
+            color: theme-text(0, 84%, 80%);
         }
     }
 }

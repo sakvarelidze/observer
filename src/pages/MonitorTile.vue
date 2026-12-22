@@ -227,14 +227,14 @@ export default {
 
 .tile-row.bottom {
     justify-content: space-between;
-    font-size: 10.5px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: var(--text-faint);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 
     .meta-uptime {
-        color: var(--status);
+        color: var(--status-text);
         font-weight: 600;
     }
 
@@ -242,18 +242,18 @@ export default {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        color: hsl(38 92% 60%);
+        color: theme-text(38, 92%, 60%);
         font-weight: 600;
         // The bottom row uses justify-content: space-between, so dropping a
         // middle child redistributes everything to three points; that's the
         // intended layout when the chip is present.
 
         svg {
-            font-size: 9px;
+            font-size: 11px;
         }
 
         &.expired {
-            color: hsl(0 84% 65%);
+            color: theme-text(0, 84%, 65%);
         }
     }
 }
@@ -328,11 +328,11 @@ export default {
     }
 
     .tile-row.top .tile-ping {
-        font-size: 10.5px;
+        font-size: 11px;
     }
 
     .tile-row.bottom {
-        font-size: 9.5px;
+        font-size: 11px;
     }
 }
 </style>

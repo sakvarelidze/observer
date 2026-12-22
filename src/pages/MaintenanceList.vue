@@ -14,7 +14,7 @@
         <main class="main">
             <header class="page-head">
                 <div class="page-head-text">
-                    <h2 class="page-title">maintenance windows</h2>
+                    <h2 class="page-title">Maintenance windows</h2>
                     <p class="page-sub">scheduled or ad-hoc maintenance suppresses alerts and tells visitors a downtime is expected. attach monitors so heartbeats are tagged as "under maintenance" while a window is active.</p>
                 </div>
                 <router-link to="/maintenance/new" class="action primary">
@@ -415,7 +415,7 @@ export default {
     justify-content: center;
     border-radius: 10px;
     background: hsl(38 92% 50% / 0.16);
-    color: hsl(38 92% 70%);
+    color: theme-text(38, 92%, 70%);
     font-size: 14px;
 }
 
@@ -446,7 +446,7 @@ export default {
     gap: 5px;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     border: 1px solid var(--border);
@@ -463,7 +463,7 @@ export default {
     &.tone-active {
         background: hsl(38 92% 50% / 0.16);
         border-color: hsl(38 92% 50% / 0.45);
-        color: hsl(38 92% 70%);
+        color: theme-text(38, 92%, 70%);
 
         .state-dot { background: hsl(38 92% 55%); animation: pulse-active 1.6s ease-in-out infinite; }
     }
@@ -471,7 +471,7 @@ export default {
     &.tone-upcoming {
         background: hsl(217 91% 60% / 0.14);
         border-color: hsl(217 91% 60% / 0.4);
-        color: hsl(217 91% 75%);
+        color: theme-text(217, 91%, 75%);
 
         .state-dot { background: hsl(217 91% 60%); }
     }
@@ -479,7 +479,7 @@ export default {
     &.tone-scheduled {
         background: hsl(265 78% 60% / 0.12);
         border-color: hsl(265 78% 60% / 0.4);
-        color: hsl(265 78% 75%);
+        color: theme-text(265, 78%, 75%);
 
         .state-dot { background: hsl(265 78% 60%); }
     }
@@ -495,7 +495,7 @@ export default {
 }
 
 .maint-strategy-pill {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--text-faint);
@@ -541,7 +541,7 @@ export default {
 
     &.danger:hover {
         background: hsl(0 84% 60% / 0.12);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
         border-color: hsl(0 84% 60% / 0.4);
     }
 }
@@ -565,7 +565,7 @@ export default {
         justify-content: center;
         border-radius: 12px;
         background: hsl(38 92% 50% / 0.12);
-        color: hsl(38 92% 70%);
+        color: theme-text(38, 92%, 70%);
         font-size: 18px;
     }
 
@@ -611,12 +611,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

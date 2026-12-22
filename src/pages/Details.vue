@@ -139,6 +139,12 @@
         <IncidentTimeline :monitor-id="monitor.id" />
     </div>
 
+    <ErrorPage
+        v-else-if="$root.monitorListLoaded"
+        title="Monitor not found"
+        message="There is no monitor with this id. It may have been deleted."
+    />
+
     <div v-else class="loading-shell">
         <LoaderBars size="md" />
         <p>Loading monitor…</p>
@@ -171,6 +177,7 @@ import { humanizeStatusMessage } from "../util-frontend";
 import HeartbeatBar from "../components/HeartbeatBar.vue";
 import CommandPalette from "./CommandPalette.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import ErrorPage from "./ErrorPage.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import BadgeEmbed from "./BadgeEmbed.vue";
@@ -192,6 +199,7 @@ export default {
     components: { BadgeEmbed,
         CommandPalette,
         ConfirmDialog,
+        ErrorPage,
         HeartbeatBar,
         IncidentTimeline,
         LoaderBars,
@@ -720,19 +728,26 @@ export default {
         &.accent {
             background: hsl(142 71% 45% / 0.14);
             border-color: hsl(142 71% 45% / 0.45);
-            color: hsl(142 71% 65%);
+            color: theme-text(142, 71%, 65%);
 
             &:hover {
                 background: hsl(142 71% 45% / 0.22);
                 border-color: hsl(142 71% 45% / 0.7);
-                color: hsl(142 71% 75%);
+                color: theme-text(142, 71%, 75%);
             }
         }
 
-        &.danger:hover {
-            background: hsl(0 84% 60% / 0.12);
-            border-color: hsl(0 84% 60% / 0.45);
-            color: hsl(0 84% 70%);
+        // Same always-red outline as every other delete button.
+        &.danger {
+            background: transparent;
+            border-color: hsl(0 84% 60% / 0.4);
+            color: theme-text(0, 84%, 70%);
+
+            &:hover {
+                background: hsl(0 84% 60% / 0.12);
+                border-color: hsl(0 84% 60% / 0.7);
+                color: theme-text(0, 84%, 80%);
+            }
         }
 
         &:disabled {
@@ -837,7 +852,7 @@ export default {
     font-weight: 600;
     letter-spacing: -0.02em;
     text-transform: uppercase;
-    color: var(--status);
+    color: var(--status-text);
     line-height: 1;
 }
 
@@ -864,7 +879,7 @@ export default {
         display: flex;
         justify-content: space-between;
         margin-top: 10px;
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         color: var(--text-faint);
@@ -921,7 +936,7 @@ export default {
     }
 
     &.accent .stat-value {
-        color: var(--status);
+        color: var(--status-text);
     }
 
     // Cert-expiry pill colors. Border tint + value color move together so
@@ -930,7 +945,7 @@ export default {
         border-color: hsl(142 71% 30%);
 
         .stat-value {
-            color: hsl(142 71% 55%);
+            color: theme-text(142, 71%, 55%);
         }
     }
 
@@ -938,7 +953,7 @@ export default {
         border-color: hsl(38 92% 35%);
 
         .stat-value {
-            color: hsl(38 92% 60%);
+            color: theme-text(38, 92%, 60%);
         }
     }
 
@@ -946,12 +961,12 @@ export default {
         border-color: hsl(0 84% 40%);
 
         .stat-value {
-            color: hsl(0 84% 65%);
+            color: theme-text(0, 84%, 65%);
         }
     }
 
     .stat-label {
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         color: var(--text-faint);
@@ -972,13 +987,13 @@ export default {
             font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.12em;
-            color: var(--text-faint);
+            color: var(--text-muted);
             font-weight: 500;
             margin: 0;
         }
 
         .events-count {
-            font-size: 10px;
+            font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.1em;
             color: var(--text-faint);
@@ -1043,12 +1058,12 @@ export default {
         font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: var(--event-color);
+        color: color-mix(in srgb, var(--event-color), black var(--status-darken));
         font-weight: 600;
     }
 
     .event-time {
-        font-size: 10px;
+        font-size: 11px;
         color: var(--text-faint);
         text-transform: uppercase;
         letter-spacing: 0.06em;

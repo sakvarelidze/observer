@@ -6,17 +6,27 @@
         </div>
     </div>
 
-    <div v-else-if="notFound" class="public-shell">
-        <div class="public-empty">
-            <h1>Not found</h1>
-            <p>No status page lives at <code>/{{ slug }}</code> on this instance.</p>
-        </div>
-    </div>
+    <ErrorPage
+        v-else-if="notFound"
+        title="Status page not found"
+        :message="`There is no status page at /status/${slug}. It may have been renamed or deleted.`"
+        :dashboard="false"
+    />
+
+    <ErrorPage
+        v-else-if="loadError"
+        code="Error"
+        title="Couldn't load this status page"
+        message="The server didn't answer properly. This is usually brief."
+        :retry="fetchPage"
+        :dashboard="false"
+    />
 
     <div v-else class="public-shell" :class="`status-${overallKey}`">
         <header class="public-hero">
             <div class="hero-brand">
-                <img v-if="config.icon" :src="config.icon" alt="" class="hero-icon">
+                <span v-if="config.icon === '/icon.svg'" class="hero-icon hero-icon-default" aria-hidden="true" />
+                <img v-else-if="config.icon" :src="config.icon" alt="" class="hero-icon">
                 <h1 class="hero-title">{{ config.title || slug }}</h1>
             </div>
 
@@ -121,6 +131,7 @@
 import dayjs from "dayjs";
 import { humanizeStatusMessage } from "../util-frontend";
 import LoaderBars from "./LoaderBars.vue";
+import ErrorPage from "./ErrorPage.vue";
 
 const HEARTBEAT_BAR_SLOTS = 90;
 
@@ -133,7 +144,10 @@ const STATUS_KEY_BY_NUM = {
 
 export default {
     name: "PublicStatusPage",
-    components: { LoaderBars },
+    components: {
+        ErrorPage,
+        LoaderBars,
+    },
     props: {
         // Optional override for the matched-domain entrypoint where the
         // slug comes from a domain match, not a route param.
@@ -146,6 +160,7 @@ export default {
         return {
             loading: true,
             notFound: false,
+            loadError: false,
             config: {},
             incident: null,
             publicGroupList: [],
@@ -188,7 +203,7 @@ export default {
             // operational / degraded / outage / maintenance / unknown
             const monitors = this.monitors;
             if (monitors.length === 0) {
-                return "operational";
+                return "unknown";
             }
             let down = 0;
             let pending = 0;
@@ -223,6 +238,9 @@ export default {
             return known > 0 ? "operational" : "unknown";
         },
         overallHeadline() {
+            if (this.monitors.length === 0) {
+                return "No monitors yet";
+            }
             switch (this.overallKey) {
                 case "operational": return "All Systems Operational";
                 case "degraded": return "Partially Degraded";
@@ -267,6 +285,7 @@ export default {
         async fetchPage() {
             this.loading = true;
             this.notFound = false;
+            this.loadError = false;
             try {
                 const { data } = await this.$root.api.get(`/status-page/${this.slug}`);
                 if (!data?.ok) {
@@ -279,14 +298,18 @@ export default {
                 this.maintenanceList = data.maintenanceList || [];
                 document.title = `${this.config.title || this.slug} · status`;
             } catch (e) {
-                if (e?.response?.status === 404) {
+                // Missing and private pages both answer 401/403, so visitors can't probe slugs.
+                if ([ 401, 403, 404 ].includes(e?.response?.status)) {
                     this.notFound = true;
                 } else {
                     console.warn("could not load status page", e);
-                    this.notFound = true;
+                    this.loadError = true;
                 }
             } finally {
                 this.loading = false;
+            }
+            if (this.notFound || this.loadError) {
+                return;
             }
             await this.fetchHeartbeats();
         },
@@ -448,8 +471,7 @@ export default {
     &.status-unknown { --status-glow: hsl(0 0% 30% / 0.12); }
 }
 
-.public-loading,
-.public-empty {
+.public-loading {
     min-height: 80vh;
     display: flex;
     flex-direction: column;
@@ -458,24 +480,7 @@ export default {
     gap: 14px;
     color: var(--text-muted);
 
-    h1 {
-        margin: 0;
-        font-size: 28px;
-        font-weight: 600;
-        color: var(--text);
-        letter-spacing: -0.02em;
-    }
-
     p { margin: 0; font-size: 14px; }
-
-    code {
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
-            Monaco, Consolas, monospace;
-        background: var(--bg-soft);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 2px 8px;
-    }
 }
 
 .public-hero {
@@ -498,6 +503,10 @@ export default {
         height: 36px;
         border-radius: 9px;
         object-fit: contain;
+    }
+
+    .hero-icon-default {
+        @include logo-mark;
     }
 
     .hero-title {
@@ -623,7 +632,7 @@ export default {
     }
 
     .banner-eyebrow {
-        font-size: 10.5px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.14em;
         color: var(--text-faint);
@@ -724,7 +733,7 @@ export default {
     &.operational {
         background: hsl(142 71% 45% / 0.12);
         border-color: hsl(142 71% 45% / 0.4);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
 
         .group-status-dot { background: hsl(142 71% 45%); }
     }
@@ -732,7 +741,7 @@ export default {
     &.degraded {
         background: hsl(38 92% 50% / 0.12);
         border-color: hsl(38 92% 50% / 0.4);
-        color: hsl(38 92% 70%);
+        color: theme-text(38, 92%, 70%);
 
         .group-status-dot { background: hsl(38 92% 55%); }
     }
@@ -740,7 +749,7 @@ export default {
     &.outage {
         background: hsl(0 84% 60% / 0.12);
         border-color: hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 75%);
+        color: theme-text(0, 84%, 75%);
 
         .group-status-dot { background: hsl(0 84% 60%); }
     }
@@ -817,7 +826,7 @@ export default {
     line-height: 1;
 
     .pct-suffix {
-        font-size: 9.5px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: var(--text-faint);

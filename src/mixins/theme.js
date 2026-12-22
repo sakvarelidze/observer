@@ -3,20 +3,14 @@ export default {
     data() {
         return {
             system: (window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light",
-            userTheme: localStorage.theme,
+            userTheme: localStorage.theme || "auto",
             styleElapsedTime: localStorage.styleElapsedTime,
             primaryColor: localStorage.primaryColor || "#5cdd8b",
             accentColor: localStorage.accentColor || "#7ce8a4",
-            statusPageTheme: "light",
-            forceStatusPageTheme: false,
-            path: "",
         };
     },
 
     mounted() {
-        if (!this.userTheme) {
-            this.userTheme = "auto";
-        }
         if (!this.styleElapsedTime) {
             this.styleElapsedTime = "no-line";
         }
@@ -39,30 +33,7 @@ export default {
 
     computed: {
         theme() {
-            // As entry can be status page now, set forceStatusPageTheme to true to use status page theme
-            if (this.forceStatusPageTheme) {
-                if (this.statusPageTheme === "auto") {
-                    return this.system;
-                }
-                return this.statusPageTheme;
-            }
-
-            // Entry no need dark
-            if (this.path === "") {
-                return "light";
-            }
-
-            if (this.path.startsWith("/status-page") || this.path.startsWith("/status")) {
-                if (this.statusPageTheme === "auto") {
-                    return this.system;
-                }
-                return this.statusPageTheme;
-            } else {
-                if (this.userTheme === "auto") {
-                    return this.system;
-                }
-                return this.userTheme;
-            }
+            return this.userTheme === "auto" ? this.system : this.userTheme;
         },
 
         isDark() {
@@ -71,10 +42,6 @@ export default {
     },
 
     watch: {
-        "$route.fullPath"(path) {
-            this.path = path;
-        },
-
         userTheme(to, from) {
             localStorage.theme = to;
         },
