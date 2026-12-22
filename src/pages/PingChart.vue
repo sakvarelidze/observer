@@ -22,7 +22,9 @@
                     role="tab"
                     :aria-selected="period === p"
                     @click="setPeriod(p)"
-                >{{ p }}</button>
+                >
+                    {{ p }}
+                </button>
             </div>
         </header>
 
@@ -83,10 +85,12 @@ export default {
             // point at its own date, no positional ambiguity.
             const maxData = this.buckets
                 .filter(b => b.max != null)
-                .map(b => ({ x: new Date(b.t), y: b.max }));
+                .map(b => ({ x: new Date(b.t),
+                    y: b.max }));
             const avgData = this.buckets
                 .filter(b => b.avg != null)
-                .map(b => ({ x: new Date(b.t), y: b.avg }));
+                .map(b => ({ x: new Date(b.t),
+                    y: b.avg }));
             return {
                 datasets: [
                     {
@@ -195,7 +199,9 @@ export default {
     watch: {
         monitorId: {
             immediate: true,
-            handler() { this.fetch(); },
+            handler() {
+                this.fetch();
+            },
         },
     },
     mounted() {

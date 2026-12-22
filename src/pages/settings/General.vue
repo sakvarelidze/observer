@@ -285,6 +285,7 @@ export default {
 
     &::placeholder { color: var(--text-faint); }
     &:hover { border-color: var(--border-strong); }
+
     &:focus {
         outline: none;
         background: var(--bg-hover);

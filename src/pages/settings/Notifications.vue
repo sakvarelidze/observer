@@ -543,12 +543,35 @@ export default {
     background: var(--control);
     color: var(--text-muted);
 
-    &.tone-purple { background: hsl(265 78% 60% / 0.16); color: theme-text(265, 78%, 75%); }
-    &.tone-yellow { background: hsl(48 92% 55% / 0.16); color: theme-text(48, 92%, 70%); }
-    &.tone-blue { background: hsl(217 91% 60% / 0.16); color: theme-text(217, 91%, 75%); }
-    &.tone-green { background: hsl(142 71% 45% / 0.16); color: theme-text(142, 71%, 75%); }
-    &.tone-red { background: hsl(0 84% 60% / 0.16); color: theme-text(0, 84%, 75%); }
-    &.tone-orange { background: hsl(28 92% 55% / 0.16); color: theme-text(28, 92%, 70%); }
+    &.tone-purple {
+        background: hsl(265 78% 60% / 0.16);
+        color: theme-text(265, 78%, 75%);
+    }
+
+    &.tone-yellow {
+        background: hsl(48 92% 55% / 0.16);
+        color: theme-text(48, 92%, 70%);
+    }
+
+    &.tone-blue {
+        background: hsl(217 91% 60% / 0.16);
+        color: theme-text(217, 91%, 75%);
+    }
+
+    &.tone-green {
+        background: hsl(142 71% 45% / 0.16);
+        color: theme-text(142, 71%, 75%);
+    }
+
+    &.tone-red {
+        background: hsl(0 84% 60% / 0.16);
+        color: theme-text(0, 84%, 75%);
+    }
+
+    &.tone-orange {
+        background: hsl(28 92% 55% / 0.16);
+        color: theme-text(28, 92%, 70%);
+    }
 }
 
 .notif-row-body {
@@ -626,7 +649,10 @@ export default {
         border-color: var(--border);
     }
 
-    &:disabled { opacity: 0.5; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
 
     &.danger:hover {
         background: hsl(0 84% 60% / 0.12);
@@ -699,7 +725,10 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 
     &.ghost { background: transparent; }
 

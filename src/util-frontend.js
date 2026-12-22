@@ -116,7 +116,7 @@ export function hostNameRegexPattern() {
     const ipRegexPattern =
         /((^(([0-9]{1,3}\.){3}[0-9]{1,3})$)|(^((([0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4})$)))/.source;
     const hostNameRegexPattern =
-        /^([a-zA-Z0-9])?(([a-zA-Z0-9_]|[a-zA-Z0-9_][a-zA-Z0-9_\-]*[a-zA-Z0-9_])\.)*([A-Za-z0-9_]|[A-Za-z0-9_][A-Za-z0-9_\-]*[A-Za-z0-9_])(\.)?$/.source;
+        /^([a-zA-Z0-9])?(([a-zA-Z0-9_]|[a-zA-Z0-9_][a-zA-Z0-9_-]*[a-zA-Z0-9_])\.)*([A-Za-z0-9_]|[A-Za-z0-9_][A-Za-z0-9_-]*[A-Za-z0-9_])(\.)?$/.source;
     return `${ipRegexPattern}|${hostNameRegexPattern}`;
 }
 

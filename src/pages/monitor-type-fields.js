@@ -83,3 +83,32 @@ export function typeFieldsValid(f) {
             return false;
     }
 }
+
+/**
+ * Parse the headers textarea ("Name: value" per line, # comments) into an object.
+ * @param {string} text Raw textarea contents
+ * @returns {object|null} Header map, or null when the textarea is empty
+ */
+export function parseHeaders(text) {
+    const txt = (text || "").trim();
+    if (!txt) {
+        return null;
+    }
+    const out = {};
+    for (const line of txt.split(/\r?\n/)) {
+        const t = line.trim();
+        if (!t || t.startsWith("#")) {
+            continue;
+        }
+        const idx = t.indexOf(":");
+        if (idx <= 0) {
+            continue;
+        }
+        const key = t.slice(0, idx).trim();
+        const value = t.slice(idx + 1).trim();
+        if (key) {
+            out[key] = value;
+        }
+    }
+    return out;
+}

@@ -465,7 +465,10 @@ export default {
         border-color: hsl(38 92% 50% / 0.45);
         color: theme-text(38, 92%, 70%);
 
-        .state-dot { background: hsl(38 92% 55%); animation: pulse-active 1.6s ease-in-out infinite; }
+        .state-dot {
+            background: hsl(38 92% 55%);
+            animation: pulse-active 1.6s ease-in-out infinite;
+        }
     }
 
     &.tone-upcoming {
@@ -631,6 +634,10 @@ export default {
     }
 
     .maint-row { flex-wrap: wrap; }
-    .maint-actions { width: 100%; justify-content: flex-end; }
+
+    .maint-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
 }
 </style>

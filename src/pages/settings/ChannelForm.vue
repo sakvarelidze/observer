@@ -181,7 +181,10 @@ export default {
     letter-spacing: 0.08em;
     color: var(--text-muted);
 
-    .req { color: theme-text(0, 84%, 60%); margin-left: 2px; }
+    .req {
+        color: theme-text(0, 84%, 60%);
+        margin-left: 2px;
+    }
 }
 
 .input {
@@ -197,6 +200,7 @@ export default {
 
     &::placeholder { color: var(--text-faint); }
     &:hover { border-color: var(--border-strong); }
+
     &:focus {
         outline: none;
         background: var(--bg-hover);
@@ -260,7 +264,10 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 
     &.ghost { background: transparent; }
 

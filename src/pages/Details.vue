@@ -1013,6 +1013,7 @@ export default {
     &::-webkit-scrollbar {
         height: 6px;
     }
+
     &::-webkit-scrollbar-thumb {
         background: var(--border-strong);
         border-radius: 3px;
@@ -1113,6 +1114,7 @@ export default {
  * finishing. Keyframes are imported from _base.scss.
  */
 
+/* stylelint-disable no-duplicate-selectors -- entrance timings kept together on purpose */
 .topbar {
     animation: v2-down 260ms var(--enter-ease) both;
     animation-delay: 40ms;
@@ -1154,6 +1156,7 @@ export default {
     animation: v2-up 360ms var(--enter-ease) both;
     animation-delay: 420ms;
 }
+/* stylelint-enable no-duplicate-selectors */
 
 @media (prefers-reduced-motion: reduce) {
     .v2-details,

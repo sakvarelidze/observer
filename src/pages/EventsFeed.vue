@@ -576,7 +576,7 @@ export default {
     font-variant-numeric: tabular-nums;
     font-size: 12px;
     color: var(--text-faint);
-    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+    font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
         Monaco, Consolas, monospace;
 }
 
@@ -588,10 +588,25 @@ export default {
     box-shadow: 0 0 0 4px hsl(0 0% 0% / 0);
     flex: none;
 
-    &.tone-up { background: hsl(142 71% 45%); box-shadow: 0 0 0 4px hsl(142 71% 45% / 0.18); }
-    &.tone-down { background: hsl(0 84% 60%); box-shadow: 0 0 0 4px hsl(0 84% 60% / 0.18); }
-    &.tone-pending { background: hsl(38 92% 55%); box-shadow: 0 0 0 4px hsl(38 92% 50% / 0.18); }
-    &.tone-maintenance { background: hsl(217 91% 60%); box-shadow: 0 0 0 4px hsl(217 91% 60% / 0.18); }
+    &.tone-up {
+        background: hsl(142 71% 45%);
+        box-shadow: 0 0 0 4px hsl(142 71% 45% / 0.18);
+    }
+
+    &.tone-down {
+        background: hsl(0 84% 60%);
+        box-shadow: 0 0 0 4px hsl(0 84% 60% / 0.18);
+    }
+
+    &.tone-pending {
+        background: hsl(38 92% 55%);
+        box-shadow: 0 0 0 4px hsl(38 92% 50% / 0.18);
+    }
+
+    &.tone-maintenance {
+        background: hsl(217 91% 60%);
+        box-shadow: 0 0 0 4px hsl(217 91% 60% / 0.18);
+    }
 }
 
 .event-body {
@@ -623,10 +638,29 @@ export default {
     border: 1px solid var(--border);
     color: var(--text-faint);
 
-    &.tone-up { background: hsl(142 71% 45% / 0.16); border-color: hsl(142 71% 45% / 0.4); color: theme-text(142, 71%, 75%); }
-    &.tone-down { background: hsl(0 84% 60% / 0.16); border-color: hsl(0 84% 60% / 0.45); color: theme-text(0, 84%, 75%); }
-    &.tone-pending { background: hsl(38 92% 50% / 0.16); border-color: hsl(38 92% 50% / 0.4); color: theme-text(38, 92%, 70%); }
-    &.tone-maintenance { background: hsl(217 91% 60% / 0.16); border-color: hsl(217 91% 60% / 0.4); color: theme-text(217, 91%, 75%); }
+    &.tone-up {
+        background: hsl(142 71% 45% / 0.16);
+        border-color: hsl(142 71% 45% / 0.4);
+        color: theme-text(142, 71%, 75%);
+    }
+
+    &.tone-down {
+        background: hsl(0 84% 60% / 0.16);
+        border-color: hsl(0 84% 60% / 0.45);
+        color: theme-text(0, 84%, 75%);
+    }
+
+    &.tone-pending {
+        background: hsl(38 92% 50% / 0.16);
+        border-color: hsl(38 92% 50% / 0.4);
+        color: theme-text(38, 92%, 70%);
+    }
+
+    &.tone-maintenance {
+        background: hsl(217 91% 60% / 0.16);
+        border-color: hsl(217 91% 60% / 0.4);
+        color: theme-text(217, 91%, 75%);
+    }
 }
 
 .event-msg {
@@ -708,13 +742,19 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 }
 
 @media (max-width: 720px) {
     .v2-events { padding: 0 16px 40px; }
 
-    .page-head { flex-direction: column; align-items: stretch; }
+    .page-head {
+        flex-direction: column;
+        align-items: stretch;
+    }
 
     .event-row {
         grid-template-columns: auto 1fr;

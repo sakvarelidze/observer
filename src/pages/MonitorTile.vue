@@ -270,6 +270,7 @@ export default {
 
 .tile-bar {
     flex: none;
+
     /* Sized to host HeartbeatBar size="small" comfortably */
     min-height: 18px;
     display: flex;
@@ -308,10 +309,12 @@ export default {
         transform: translateY(0);
         border-color: var(--status);
     }
+
     35% {
         transform: translateY(-2px);
         border-color: var(--status);
     }
+
     100% {
         transform: translateY(0);
         border-color: var(--border);

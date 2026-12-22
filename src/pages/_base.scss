@@ -52,23 +52,28 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
         --status: hsl(142 71% 45%);
         --status-glow: hsl(142 71% 45% / #{$glow});
     }
+
     &.status-down {
         --status: hsl(0 84% 60%);
         --status-glow: hsl(0 84% 60% / #{$glow});
     }
+
     &.status-pending {
         --status: hsl(38 92% 50%);
         --status-glow: hsl(38 92% 50% / #{$glow});
     }
+
     &.status-maintenance {
         --status: hsl(217 91% 60%);
         --status-glow: hsl(217 91% 60% / #{$glow});
     }
+
     &.status-paused,
     &.paused {
         --status: hsl(0 0% 38%);
         --status-glow: hsl(0 0% 38% / 0);
     }
+
     &.status-unknown {
         --status: hsl(0 0% 38%);
         --status-glow: hsl(0 0% 38% / 0);
@@ -132,6 +137,7 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
         opacity: 0;
         transform: translateY(10px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -143,6 +149,7 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
         opacity: 0;
         transform: translateY(-6px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -154,6 +161,7 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
         opacity: 0;
         transform: translateY(8px) scale(0.985);
     }
+
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -171,8 +179,15 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes v2-loader-bar {
-    0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
-    50% { transform: scaleY(1); opacity: 1; }
+    0%, 100% {
+        transform: scaleY(0.5);
+        opacity: 0.5;
+    }
+
+    50% {
+        transform: scaleY(1);
+        opacity: 1;
+    }
 }
 
 // icon.svg is drawn in white; masking it lets the logo take the theme's text colour.

@@ -199,6 +199,7 @@ export default {
     justify-content: center;
     z-index: 100;
     padding: 24px;
+
     @include v2-surface-tokens;
 }
 
@@ -228,8 +229,9 @@ export default {
         line-height: 1.5;
 
         :deep(strong) { color: var(--text); }
+
         :deep(code) {
-            font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+            font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
                 Monaco, Consolas, monospace;
             font-size: 12.5px;
             padding: 1px 5px;
@@ -270,7 +272,10 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 
     &.ghost { background: transparent; }
 

@@ -54,6 +54,11 @@ const BOOLEAN_KEYS = new Set([
     "public",
 ]);
 
+/**
+ * Turn 0/1 flags from the API into booleans, in place and recursively.
+ * @param {any} obj API payload
+ * @returns {any} The converted payload
+ */
 export function normalizeDeepBooleans(obj) {
     if (Array.isArray(obj)) {
         for (let i = 0; i < obj.length; i++) {
@@ -79,6 +84,11 @@ export function normalizeDeepBooleans(obj) {
     return obj;
 }
 
+/**
+ * Turn boolean flags back into the 0/1 values the backend expects, in place and recursively.
+ * @param {any} obj Payload to send
+ * @returns {any} The converted payload
+ */
 export function normalizeDeepBooleansForBackend(obj) {
     if (Array.isArray(obj)) {
         for (let i = 0; i < obj.length; i++) {
@@ -123,7 +133,7 @@ const app = createApp({
             // Unix timestamp (seconds) of the newest heartbeat we've
             // ingested. Passed as `since=` on subsequent polls so the
             // server only returns deltas instead of the full window.
-            _hbSince: null,
+            hbSince: null,
             monitorTypeList: {},
             notificationList: [],
             notifications: JSON.parse(localStorage.getItem("notifications") || "[]"),
@@ -149,8 +159,8 @@ const app = createApp({
             autoRefreshInterval: 10000,
             monitorListRefreshTimer: null,
             monitorListRefreshInterval: 15000,
-            _hbInFlight: false,
-            _mlInFlight: false,
+            hbInFlight: false,
+            mlInFlight: false,
             cloudflared: {
                 installed: null,
                 running: false,
@@ -166,7 +176,6 @@ const app = createApp({
          * Calculate quick statistics for the dashboard.
          * Generates counters for various monitor states so UI can
          * render safely even when monitor data has not yet loaded.
-         *
          * @returns {object} Stats object with up/down/etc counters
          */
         stats() {
@@ -246,6 +255,19 @@ const app = createApp({
             }
         },
     },
+    async mounted() {
+        if (this.loggedIn) {
+            await this.loadInitialData();
+            this.startHeartbeatAutoRefresh();
+            this.startMonitorListAutoRefresh();
+        }
+    },
+    unmounted() {
+        if (this.heartbeatRefreshTimer) {
+            clearInterval(this.heartbeatRefreshTimer);
+            this.heartbeatRefreshTimer = null;
+        }
+    },
     methods: {
         addNotificationEvent(message) {
             this.notifications.unshift({
@@ -291,7 +313,7 @@ const app = createApp({
                 // rather than blocking the dashboard behind four unrelated
                 // round-trips. Cold start: no `since` so we get the full
                 // window per monitor; later refreshes use delta polling.
-                this._hbSince = null;
+                this.hbSince = null;
                 await Promise.allSettled([
                     this.loadHeartbeatData().catch((e) => {
                         console.warn("Cannot load heartbeat data", e);
@@ -317,19 +339,19 @@ const app = createApp({
          * @returns {Promise<void>}
          */
         async refreshHeartbeatData() {
-            if (this._hbInFlight) {
+            if (this.hbInFlight) {
                 return;
             }
-            this._hbInFlight = true;
+            this.hbInFlight = true;
             try {
                 await this.loadHeartbeatData({
                     notify: true,
-                    since: this._hbSince,
+                    since: this.hbSince,
                 });
             } catch (e) {
                 console.warn("Cannot refresh heartbeat data", e);
             } finally {
-                this._hbInFlight = false;
+                this.hbInFlight = false;
             }
         },
 
@@ -442,8 +464,8 @@ const app = createApp({
 
             if (maxTimeIso) {
                 const ts = dayjs.utc(maxTimeIso).valueOf() / 1000;
-                if (Number.isFinite(ts) && (this._hbSince == null || ts > this._hbSince)) {
-                    this._hbSince = ts;
+                if (Number.isFinite(ts) && (this.hbSince == null || ts > this.hbSince)) {
+                    this.hbSince = ts;
                 }
             }
 
@@ -607,17 +629,17 @@ const app = createApp({
                 clearInterval(this.heartbeatRefreshTimer);
             }
             this.heartbeatRefreshTimer = setInterval(() => {
-                if (!this._hbInFlight) {
+                if (!this.hbInFlight) {
                     this.refreshHeartbeatData();
                 }
             }, this.autoRefreshInterval);
         },
 
         async refreshMonitorListOnce() {
-            if (this._mlInFlight) {
+            if (this.mlInFlight) {
                 return;
             }
-            this._mlInFlight = true;
+            this.mlInFlight = true;
             try {
                 const res = await this.getMonitors();
                 const list = res.monitors || res;
@@ -628,7 +650,7 @@ const app = createApp({
                     }
                     const prevIDs = new Set(Object.keys(this.monitorList || {}));
                     const nextIDs = new Set(Object.keys(next));
-                    const hasNew = [...nextIDs].some(id => !prevIDs.has(id));
+                    const hasNew = [ ...nextIDs ].some(id => !prevIDs.has(id));
                     this.monitorList = next;
                     this.monitorListLoaded = true;
                     if (hasNew) {
@@ -636,7 +658,7 @@ const app = createApp({
                     }
                 }
             } finally {
-                this._mlInFlight = false;
+                this.mlInFlight = false;
             }
         },
 
@@ -704,7 +726,8 @@ const app = createApp({
             } catch (e) {
                 const msg =
                     e.response?.data?.detail || e.message || "Failed";
-                cb && cb({ ok: false, msg });
+                cb && cb({ ok: false,
+                    msg });
             }
         },
 
@@ -717,7 +740,7 @@ const app = createApp({
 
         async addMonitor(payload) {
             payload = this.toAPIPayload(payload);
-            const { data } = await this.api.post(`/monitors`, payload);
+            const { data } = await this.api.post("/monitors", payload);
             // Backend now returns the full monitor record on create.
             // Merge it into the store so the dashboard reflects the new
             // monitor immediately instead of waiting up to 15s for the
@@ -740,7 +763,7 @@ const app = createApp({
 
         async addNotification(payload) {
             payload = this.toAPIPayload(payload);
-            const { data } = await this.api.post(`/notifications`, payload);
+            const { data } = await this.api.post("/notifications", payload);
             return data;
         },
 
@@ -758,11 +781,12 @@ const app = createApp({
         async testNotification(payload) {
             payload = this.toAPIPayload(payload);
             try {
-                const { data } = await this.api.post(`/notifications/test`, payload);
+                const { data } = await this.api.post("/notifications/test", payload);
                 return data;
             } catch (e) {
                 const msg = e.response?.data?.detail || e.message || "Failed";
-                return { ok: false, msg };
+                return { ok: false,
+                    msg };
             }
         },
 
@@ -773,7 +797,8 @@ const app = createApp({
                 cb && cb(data);
             } catch (e) {
                 const msg = e.response?.data?.detail || e.message || "Failed";
-                cb && cb({ ok: false, msg });
+                cb && cb({ ok: false,
+                    msg });
             }
         },
 
@@ -784,7 +809,8 @@ const app = createApp({
                 cb && cb(data);
             } catch (e) {
                 const msg = e.response?.data?.detail || e.message || "Failed";
-                cb && cb({ ok: false, msg });
+                cb && cb({ ok: false,
+                    msg });
             }
         },
 
@@ -794,24 +820,15 @@ const app = createApp({
 
         normalizeBooleans(obj) {
             for (const key in obj) {
-                if (obj[key] === true) obj[key] = 1;
-                if (obj[key] === false) obj[key] = 0;
+                if (obj[key] === true) {
+                    obj[key] = 1;
+                }
+                if (obj[key] === false) {
+                    obj[key] = 0;
+                }
             }
             return obj;
         },
-    },
-    async mounted() {
-        if (this.loggedIn) {
-            await this.loadInitialData();
-            this.startHeartbeatAutoRefresh();
-            this.startMonitorListAutoRefresh();
-        }
-    },
-    unmounted() {
-        if (this.heartbeatRefreshTimer) {
-            clearInterval(this.heartbeatRefreshTimer);
-            this.heartbeatRefreshTimer = null;
-        }
     },
     render: () => h(App),
 });

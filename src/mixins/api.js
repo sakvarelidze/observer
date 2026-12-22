@@ -230,25 +230,29 @@ export default {
 
             // ---- Begin acronym normalization (avoids webhook_u_r_l etc.) ----
             const normalizeAcronyms = (o) => {
-                if (!o || typeof o !== "object") return;
+                if (!o || typeof o !== "object") {
+                    return;
+                }
                 const renames = [
-                    ["notificationIDList", "notificationIdList"],  // already needed elsewhere
-                    ["webhookURL", "webhookUrl"],
-                    ["WebhookURL", "webhookUrl"],
-                    ["URL", "url"],
-                    ["SSL", "ssl"],
-                    ["TLS", "tls"],
-                    ["HTTP", "http"],
-                    ["HTTPS", "https"],
+                    [ "notificationIDList", "notificationIdList" ],  // already needed elsewhere
+                    [ "webhookURL", "webhookUrl" ],
+                    [ "WebhookURL", "webhookUrl" ],
+                    [ "URL", "url" ],
+                    [ "SSL", "ssl" ],
+                    [ "TLS", "tls" ],
+                    [ "HTTP", "http" ],
+                    [ "HTTPS", "https" ],
                 ];
-                for (const [from, to] of renames) {
+                for (const [ from, to ] of renames) {
                     if (Object.prototype.hasOwnProperty.call(o, from) && !Object.prototype.hasOwnProperty.call(o, to)) {
                         o[to] = o[from];
                         delete o[from];
                     }
                 }
                 // recurse shallowly on known nested payloads
-                if (o.config && typeof o.config === "object") normalizeAcronyms(o.config);
+                if (o.config && typeof o.config === "object") {
+                    normalizeAcronyms(o.config);
+                }
             };
             normalizeAcronyms(src);
             // ---- End acronym normalization ----

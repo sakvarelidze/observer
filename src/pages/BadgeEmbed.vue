@@ -19,7 +19,9 @@
                             class="badge-close"
                             aria-label="Close"
                             @click="$emit('close')"
-                        >×</button>
+                        >
+                            ×
+                        </button>
                     </header>
 
                     <div class="badge-periods" role="tablist">
@@ -32,7 +34,9 @@
                             role="tab"
                             :aria-selected="period === p"
                             @click="period = p"
-                        >{{ p }}</button>
+                        >
+                            {{ p }}
+                        </button>
                     </div>
 
                     <div class="badge-preview">
@@ -262,6 +266,7 @@ export default {
     transition: background 120ms ease, color 120ms ease;
 
     &:hover { color: var(--text); }
+
     &.active {
         background: hsl(142 71% 45% / 0.16);
         color: theme-text(142, 71%, 70%);
@@ -316,7 +321,7 @@ export default {
     border-radius: 8px;
     padding: 8px 10px;
     color: var(--text);
-    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+    font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
     font-size: 11px;
     box-sizing: border-box;
 
