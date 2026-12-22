@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import pytest
+import ssl
+from types import SimpleNamespace
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 import pyotp
@@ -2661,3 +2663,51 @@ def test_host_header_cannot_spoof_a_public_path(client):
 def test_reading_a_missing_maintenance_window_does_not_create_it(client):
     assert client.get("/api/maintenance/42").status_code == 404
     assert client.get("/api/maintenance").json() == []
+
+
+def _fake_directory(monkeypatch, password="dir-pw"):
+    """Patch ldap3 so binds succeed only with `password`; returns the recorded binds."""
+    binds = []
+
+    def fake_conn(server, dn, pw, **kw):
+        binds.append({"dn": dn, "auto_bind": kw.get("auto_bind"), "tls": server["tls"]})
+        if pw != password:
+            raise LDAPBindError("invalid credentials")
+        return SimpleNamespace(unbind=lambda: None)
+
+    monkeypatch.setattr(api, "Connection", fake_conn)
+    monkeypatch.setattr(api, "Server", lambda url, **kw: kw)
+    return binds
+
+
+def test_ldap_login_gives_a_non_admin_session(monkeypatch, client):
+    binds = _fake_directory(monkeypatch)
+    client.post("/api/settings", json={"settings": {
+        "ldapURL": "ldaps://dir.example.com",
+        "ldapDNTemplate": "uid={username},ou=people,dc=example,dc=com",
+    }})
+    res = client.post("/api/login", json={"username": "carol", "password": "dir-pw"})
+    assert res.status_code == 200, res.text
+    assert binds[-1]["dn"] == "uid=carol,ou=people,dc=example,dc=com"
+    assert binds[-1]["auto_bind"] is True
+    assert binds[-1]["tls"].validate == ssl.CERT_REQUIRED
+
+    carol = {"Authorization": f"Bearer {res.json()['token']}"}
+    assert client.get("/api/monitors", headers=carol).status_code == 200
+    assert client.get("/api/users", headers=carol).status_code == 403
+
+
+def test_ldap_starttls_and_sessions_end_when_ldap_changes(monkeypatch, client):
+    binds = _fake_directory(monkeypatch)
+    client.post("/api/settings", json={"settings": {
+        "ldapURL": "ldap://dir.example.com",
+        "ldapDNTemplate": "uid={username},dc=example,dc=com",
+        "ldapStartTLS": True,
+    }})
+    token = client.post("/api/login", json={"username": "carol", "password": "dir-pw"}).json()["token"]
+    assert binds[-1]["auto_bind"] == api.AUTO_BIND_TLS_BEFORE_BIND
+    carol = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/monitors", headers=carol).status_code == 200
+
+    client.post("/api/settings", json={"settings": {"ldapURL": "", "ldapDNTemplate": ""}})
+    assert client.get("/api/monitors", headers=carol).status_code == 401

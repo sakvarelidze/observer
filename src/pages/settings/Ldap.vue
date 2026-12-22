@@ -29,7 +29,7 @@
                     placeholder="ldap://example.com"
                     autocomplete="off"
                 >
-                <span class="field-help">connection URL to your directory server. supports <code>ldap://</code> or <code>ldaps://</code>.</span>
+                <span class="field-help">connection URL to your directory server. supports <code>ldap://</code> or <code>ldaps://</code>. the server's certificate must be trusted by this machine.</span>
             </label>
 
             <label class="field">
@@ -43,6 +43,14 @@
                 >
                 <span class="field-help">user binding template. <code>{username}</code> is replaced with whatever the user types into the login form.</span>
             </label>
+
+            <div class="field row-toggle">
+                <div class="toggle-text">
+                    <span class="field-label">StartTLS</span>
+                    <span class="field-help">encrypt an <code>ldap://</code> connection before sending the password. not needed with <code>ldaps://</code>.</span>
+                </div>
+                <Toggle v-model="settings.ldapStartTLS" aria-label="use StartTLS" />
+            </div>
 
             <footer class="form-foot">
                 <span v-if="error" class="form-error">{{ error }}</span>
@@ -66,15 +74,18 @@
 
 <script>
 import LoaderBars from "../LoaderBars.vue";
+import Toggle from "../../components/Toggle.vue";
 
 export default {
     name: "SettingsLdap",
-    components: { LoaderBars },
+    components: { LoaderBars,
+        Toggle },
     data() {
         return {
             settings: {
                 ldapURL: "",
                 ldapDNTemplate: "",
+                ldapStartTLS: false,
             },
             loading: true,
             saving: false,
@@ -104,6 +115,7 @@ export default {
                 this.settings = {
                     ldapURL: incoming.ldapURL || "",
                     ldapDNTemplate: incoming.ldapDNTemplate || "",
+                    ldapStartTLS: incoming.ldapStartTLS === true || incoming.ldapStartTLS === "true",
                 };
             } catch (e) {
                 this.error = e?.response?.data?.detail || e?.message || "could not load settings";
@@ -131,6 +143,7 @@ export default {
         async clearLdap() {
             this.settings.ldapURL = "";
             this.settings.ldapDNTemplate = "";
+            this.settings.ldapStartTLS = false;
             await this.onSave();
         },
     },
@@ -147,6 +160,24 @@ export default {
     display: flex;
     flex-direction: column;
     gap: 24px;
+}
+
+.row-toggle {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    gap: 16px;
+
+    .toggle-text {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
 }
 
 .page-head {
