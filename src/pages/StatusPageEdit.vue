@@ -235,7 +235,7 @@
 
         <CommandPalette />
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="pendingDelete"
             tone="danger"
             title="delete status page"
@@ -246,13 +246,13 @@
             @confirm="confirmDelete"
         >
             Permanently delete <strong>{{ form.title }}</strong>? Visitors hitting <code>/status/{{ form.slug }}</code> will see a 404. Monitors aren't affected.
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import CommandPalette from "./CommandPalette.vue";
-import ConfirmV2 from "./ConfirmV2.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 
@@ -273,9 +273,9 @@ function nextGroupKey() {
 }
 
 export default {
-    name: "StatusPageEditV2",
+    name: "StatusPageEdit",
     components: { CommandPalette,
-        ConfirmV2,
+        ConfirmDialog,
         LoaderBars,
         MenuTrigger },
     props: {

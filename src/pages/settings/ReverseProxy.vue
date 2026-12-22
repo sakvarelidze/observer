@@ -119,7 +119,7 @@
             </div>
         </section>
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="confirmKind === 'stop'"
             tone="danger"
             title="stop cloudflare tunnel"
@@ -130,9 +130,9 @@
             @confirm="confirmStop"
         >
             Stop the tunnel? Inbound traffic via Cloudflare will fail until you start it again.
-        </ConfirmV2>
+        </ConfirmDialog>
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="confirmKind === 'clear-token'"
             tone="danger"
             title="clear tunnel token"
@@ -143,18 +143,18 @@
             @confirm="confirmClearToken"
         >
             Forget the saved tunnel token? You'll need to paste it again to start the tunnel next time.
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import LoaderBars from "../LoaderBars.vue";
-import ConfirmV2 from "../ConfirmV2.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
 
 export default {
     name: "SettingsReverseProxy",
     components: { LoaderBars,
-        ConfirmV2 },
+        ConfirmDialog },
     data() {
         return {
             // trustProxy setting

@@ -394,7 +394,7 @@
 
         <CommandPalette />
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="pendingDelete"
             tone="danger"
             title="delete maintenance"
@@ -405,17 +405,17 @@
             @confirm="confirmDelete"
         >
             Permanently delete <strong>{{ form.title || `maintenance #${form.id}` }}</strong>? Monitor associations are removed too.
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import cronstrue from "cronstrue";
 import CommandPalette from "./CommandPalette.vue";
-import ConfirmV2 from "./ConfirmV2.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
-import { timezoneList } from "../../util-frontend";
+import { timezoneList } from "../util-frontend";
 
 const STATUS_KEY_BY_NUM = {
     1: "up",
@@ -472,9 +472,9 @@ function pad(n) {
 }
 
 export default {
-    name: "MaintenanceEditV2",
+    name: "MaintenanceEdit",
     components: { CommandPalette,
-        ConfirmV2,
+        ConfirmDialog,
         LoaderBars,
         MenuTrigger },
     data() {

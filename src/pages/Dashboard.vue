@@ -96,7 +96,7 @@ const STATUS_BY_KEY = {
 };
 
 export default {
-    name: "DashboardV2",
+    name: "Dashboard",
     components: { CommandPalette,
         LoaderBars,
         MenuTrigger,

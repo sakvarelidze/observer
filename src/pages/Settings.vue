@@ -60,7 +60,7 @@ import CommandPalette from "./CommandPalette.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 
 export default {
-    name: "SettingsV2",
+    name: "Settings",
     components: { CommandPalette,
         MenuTrigger },
     computed: {

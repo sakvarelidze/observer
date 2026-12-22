@@ -105,7 +105,7 @@
 
 <script>
 import dayjs from "dayjs";
-import { humanizeStatusMessage } from "../../util-frontend";
+import { humanizeStatusMessage } from "../util-frontend";
 import CommandPalette from "./CommandPalette.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
@@ -146,7 +146,7 @@ const FILTER_OPTIONS = [
 ];
 
 export default {
-    name: "EventsFeedV2",
+    name: "EventsFeed",
     components: { CommandPalette,
         LoaderBars,
         MenuTrigger },

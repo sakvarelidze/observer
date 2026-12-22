@@ -9,7 +9,7 @@
 // v1 StatusPage component is still in the tree for direct fallback
 // access if needed, but Entry-level status-page-matched-domain hits
 // the rewritten public surface.
-import StatusPage from "./v2/PublicStatusPageV2.vue";
+import StatusPage from "./PublicStatusPage.vue";
 
 export default {
     components: {

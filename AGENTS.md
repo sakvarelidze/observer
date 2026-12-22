@@ -44,7 +44,7 @@ The user has the keyboard. The user pulls the trigger.
 A self-hosted uptime monitor, forked from Uptime Kuma and rewritten as:
 
 - **Backend**: Python 3.9+, FastAPI, async SQLAlchemy 2.0. Lives in `server/`.
-- **Frontend**: Vue 3 SPA, Vite, scoped SCSS. Lives in `src/`. The v2 redesign lives under `src/pages/v2/`.
+- **Frontend**: Vue 3 SPA, Vite, scoped SCSS. Lives in `src/`. Pages live under `src/pages/`.
 - **Storage**: SQLite by default; Postgres and MySQL/MariaDB supported via `DATABASE_URL`.
 - **Live data**: REST polling. **No WebSockets, no long-poll, no service worker.** If you find yourself reaching for socket.io, stop.
 
@@ -64,7 +64,7 @@ server/                  FastAPI app
   tests/                 pytest suite (backend only)
 
 src/                     Vue 3 frontend
-  pages/v2/              The current UI. New work lives here.
+  pages/                 The UI: route pages and their parts (settings/, charts/).
   components/            Shared components (HeartbeatBar, etc.)
   mixins/api.js          Axios client, auto-camelCases every response
   util-frontend.js       Small display-layer helpers

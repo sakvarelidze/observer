@@ -127,7 +127,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-@use "./v2/_auth" as *;
+@use "./_auth" as *;
 
 .v2-setup { @include v2-auth-shell; }
 .v2-auth-card { @include v2-auth-card; }

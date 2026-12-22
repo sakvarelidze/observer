@@ -35,7 +35,7 @@
 
 <script>
 import dayjs from "dayjs";
-import HeartbeatBar from "../../components/HeartbeatBar.vue";
+import HeartbeatBar from "../components/HeartbeatBar.vue";
 
 export default {
     name: "MonitorTile",

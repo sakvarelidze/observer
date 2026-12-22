@@ -202,7 +202,7 @@
             </div>
         </section>
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="!!disableConfirm"
             tone="danger"
             title="disable two-factor authentication"
@@ -225,19 +225,19 @@
                 @keydown.enter="confirmDisable"
             >
             <span v-if="disableConfirm?.error" class="confirm-error">{{ disableConfirm.error }}</span>
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import VueQrcode from "vue-qrcode";
 import LoaderBars from "../LoaderBars.vue";
-import ConfirmV2 from "../ConfirmV2.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
 
 export default {
     name: "SettingsSecurity",
     components: { LoaderBars,
-        ConfirmV2,
+        ConfirmDialog,
         VueQrcode },
     data() {
         return {
