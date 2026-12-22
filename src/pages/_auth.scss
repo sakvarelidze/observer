@@ -109,7 +109,7 @@
     appearance: none;
     background: hsl(142 71% 45% / 0.18);
     border: 1px solid hsl(142 71% 45% / 0.5);
-    color: hsl(142 71% 70%);
+    color: theme-text(142, 71%, 70%);
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
@@ -122,7 +122,7 @@
     &:hover:not(:disabled) {
         background: hsl(142 71% 45% / 0.28);
         border-color: hsl(142 71% 45% / 0.75);
-        color: hsl(142 71% 80%);
+        color: theme-text(142, 71%, 80%);
         transform: translateY(-1px);
     }
 
@@ -132,7 +132,7 @@
 @mixin v2-auth-error {
     background: hsl(0 84% 60% / 0.1);
     border: 1px solid hsl(0 84% 60% / 0.35);
-    color: hsl(0 84% 75%);
+    color: theme-text(0, 84%, 75%);
     border-radius: 8px;
     padding: 10px 12px;
     font-size: 13px;

@@ -1209,7 +1209,7 @@ export default {
     gap: 6px;
 
     .req {
-        color: hsl(0 84% 60%);
+        color: theme-text(0, 84%, 60%);
         margin-left: 2px;
     }
 }
@@ -1250,7 +1250,7 @@ export default {
 
 .field-error {
     font-size: 12px;
-    color: hsl(0 84% 65%);
+    color: theme-text(0, 84%, 65%);
     margin-top: 4px;
 }
 
@@ -1382,7 +1382,7 @@ export default {
     border: 1px solid hsl(142 71% 45% / 0.32);
     border-radius: 999px;
     font-size: 12px;
-    color: hsl(142 71% 75%);
+    color: theme-text(142, 71%, 75%);
     font-variant-numeric: tabular-nums;
     line-height: 1;
 
@@ -1538,7 +1538,7 @@ export default {
         appearance: none;
         background: transparent;
         border: 1px solid hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 65%);
+        color: theme-text(0, 84%, 65%);
         border-radius: 6px;
         padding: 4px 10px;
         font-size: 10px;
@@ -1550,7 +1550,7 @@ export default {
         &:hover {
             background: hsl(0 84% 60% / 0.12);
             border-color: hsl(0 84% 60% / 0.7);
-            color: hsl(0 84% 75%);
+            color: theme-text(0, 84%, 75%);
         }
     }
 
@@ -1648,7 +1648,7 @@ export default {
     appearance: none;
     background: hsl(142 71% 45% / 0.10);
     border: 1px solid hsl(142 71% 45% / 0.4);
-    color: hsl(142 71% 70%);
+    color: theme-text(142, 71%, 70%);
     border-radius: 8px;
     padding: 0 12px;
     font-size: 11px;
@@ -1663,7 +1663,7 @@ export default {
     &:hover {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.6);
-        color: hsl(142 71% 80%);
+        color: theme-text(142, 71%, 80%);
     }
 
     &.active {
@@ -1703,7 +1703,7 @@ export default {
         flex: 1;
         text-align: left;
         font-size: 12px;
-        color: hsl(0 84% 65%);
+        color: theme-text(0, 84%, 65%);
     }
 }
 
@@ -1831,7 +1831,7 @@ export default {
     &.on {
         background: hsl(142 71% 45% / 0.16);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 80%);
+        color: theme-text(142, 71%, 80%);
     }
 
     &:disabled {
@@ -1914,12 +1914,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

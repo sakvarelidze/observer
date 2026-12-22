@@ -543,12 +543,12 @@ export default {
     background: var(--control);
     color: var(--text-muted);
 
-    &.tone-purple { background: hsl(265 78% 60% / 0.16); color: hsl(265 78% 75%); }
-    &.tone-yellow { background: hsl(48 92% 55% / 0.16); color: hsl(48 92% 70%); }
-    &.tone-blue { background: hsl(217 91% 60% / 0.16); color: hsl(217 91% 75%); }
-    &.tone-green { background: hsl(142 71% 45% / 0.16); color: hsl(142 71% 75%); }
-    &.tone-red { background: hsl(0 84% 60% / 0.16); color: hsl(0 84% 75%); }
-    &.tone-orange { background: hsl(28 92% 55% / 0.16); color: hsl(28 92% 70%); }
+    &.tone-purple { background: hsl(265 78% 60% / 0.16); color: theme-text(265, 78%, 75%); }
+    &.tone-yellow { background: hsl(48 92% 55% / 0.16); color: theme-text(48, 92%, 70%); }
+    &.tone-blue { background: hsl(217 91% 60% / 0.16); color: theme-text(217, 91%, 75%); }
+    &.tone-green { background: hsl(142 71% 45% / 0.16); color: theme-text(142, 71%, 75%); }
+    &.tone-red { background: hsl(0 84% 60% / 0.16); color: theme-text(0, 84%, 75%); }
+    &.tone-orange { background: hsl(28 92% 55% / 0.16); color: theme-text(28, 92%, 70%); }
 }
 
 .notif-row-body {
@@ -583,7 +583,7 @@ export default {
     &.default {
         background: hsl(142 71% 45% / 0.14);
         border-color: hsl(142 71% 45% / 0.4);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
     }
 
     &.muted {
@@ -630,7 +630,7 @@ export default {
 
     &.danger:hover {
         background: hsl(0 84% 60% / 0.12);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
         border-color: hsl(0 84% 60% / 0.4);
     }
 }
@@ -656,7 +656,7 @@ export default {
         justify-content: center;
         border-radius: 12px;
         background: hsl(217 91% 60% / 0.08);
-        color: hsl(217 91% 70%);
+        color: theme-text(217, 91%, 70%);
         font-size: 18px;
     }
 
@@ -706,12 +706,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }
@@ -737,12 +737,12 @@ export default {
 
     &.tone-up {
         border-color: hsl(142 71% 45% / 0.55);
-        color: hsl(142 71% 80%);
+        color: theme-text(142, 71%, 80%);
     }
 
     &.tone-down {
         border-color: hsl(0 84% 60% / 0.55);
-        color: hsl(0 84% 80%);
+        color: theme-text(0, 84%, 80%);
     }
 }
 

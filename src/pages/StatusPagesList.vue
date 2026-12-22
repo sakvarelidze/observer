@@ -352,7 +352,7 @@ export default {
     &.public {
         background: hsl(142 71% 45% / 0.12);
         border-color: hsl(142 71% 45% / 0.4);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
     }
 }
 
@@ -393,7 +393,7 @@ export default {
 
     &.danger:hover {
         background: hsl(0 84% 60% / 0.12);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
         border-color: hsl(0 84% 60% / 0.4);
     }
 }
@@ -417,7 +417,7 @@ export default {
         justify-content: center;
         border-radius: 12px;
         background: hsl(217 91% 60% / 0.12);
-        color: hsl(217 91% 75%);
+        color: theme-text(217, 91%, 75%);
         font-size: 18px;
     }
 
@@ -465,12 +465,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

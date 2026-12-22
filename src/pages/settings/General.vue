@@ -369,7 +369,7 @@ export default {
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: hsl(0 84% 65%);
+    color: theme-text(0, 84%, 65%);
 }
 
 .action {

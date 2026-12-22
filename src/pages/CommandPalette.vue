@@ -618,7 +618,7 @@ export default {
 
     .palette-item.active & {
         background: hsl(142 71% 45% / 0.2);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
     }
 }
 

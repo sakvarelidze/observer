@@ -409,7 +409,7 @@ export default {
     .counter-value {
         // Tint the count in its status color (up=green, down=red, …) so the
         // legend carries color at a glance instead of reading as plain text.
-        color: var(--tone);
+        color: color-mix(in srgb, var(--tone), black var(--status-darken));
         font-variant-numeric: tabular-nums;
         font-weight: 700;
         letter-spacing: 0;
@@ -514,7 +514,7 @@ export default {
         padding: 6px 12px 6px 10px;
         background: hsl(142 71% 45% / 0.12);
         border: 1px solid hsl(142 71% 45% / 0.4);
-        color: var(--accent);
+        color: var(--accent-text);
         border-radius: 8px;
         font-size: 11px;
         text-transform: uppercase;
@@ -527,7 +527,7 @@ export default {
         &:hover {
             background: hsl(142 71% 45% / 0.22);
             border-color: hsl(142 71% 45% / 0.7);
-            color: var(--accent);
+            color: var(--accent-text);
             transform: translateY(-1px);
         }
 
@@ -562,7 +562,7 @@ export default {
     font-size: 13px;
 
     a {
-        color: var(--accent);
+        color: var(--accent-text);
         text-decoration: none;
 
         &:hover {

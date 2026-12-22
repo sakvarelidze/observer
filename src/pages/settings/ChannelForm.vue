@@ -181,7 +181,7 @@ export default {
     letter-spacing: 0.08em;
     color: var(--text-muted);
 
-    .req { color: hsl(0 84% 60%); margin-left: 2px; }
+    .req { color: theme-text(0, 84%, 60%); margin-left: 2px; }
 }
 
 .input {
@@ -233,7 +233,7 @@ export default {
         flex: 1;
         text-align: left;
         font-size: 12px;
-        color: hsl(0 84% 65%);
+        color: theme-text(0, 84%, 65%);
     }
 }
 
@@ -267,12 +267,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

@@ -76,7 +76,7 @@ export default {
     }
 
     &.on {
-        color: hsl(var(--toggle-on, 142 71%) 70%);
+        color: hsl(var(--toggle-on, 142 71%) calc(var(--text-l-sign) * 70% + var(--text-l-base)));
 
         .toggle-track {
             background: hsl(var(--toggle-on, 142 71%) 45% / 0.22);

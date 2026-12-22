@@ -290,7 +290,7 @@ export default {
     background: hsl(38 92% 50% / 0.08);
     border: 1px solid hsl(38 92% 50% / 0.4);
     border-radius: 8px;
-    color: hsl(38 92% 70%);
+    color: theme-text(38, 92%, 70%);
     font-size: 12.5px;
     line-height: 1.5;
 }
@@ -334,7 +334,7 @@ export default {
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: hsl(0 84% 65%);
+    color: theme-text(0, 84%, 65%);
 }
 
 .links-list {
@@ -370,7 +370,7 @@ export default {
         justify-content: center;
         border-radius: 8px;
         background: hsl(217 91% 60% / 0.12);
-        color: hsl(217 91% 75%);
+        color: theme-text(217, 91%, 75%);
         font-size: 13px;
     }
 

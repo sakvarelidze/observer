@@ -569,7 +569,7 @@ export default {
 
         &.done {
             opacity: 1;
-            color: hsl(142 71% 55%);
+            color: theme-text(142, 71%, 55%);
         }
     }
 
@@ -657,7 +657,7 @@ export default {
         height: 34px;
         border-radius: 10px;
         background: hsl(142 71% 45% / 0.12);
-        color: hsl(142 71% 60%);
+        color: theme-text(142, 71%, 60%);
         font-size: 14px;
     }
 
@@ -724,14 +724,14 @@ export default {
     align-items: center;
     gap: 8px;
     font-size: 12px;
-    color: hsl(38 92% 70%);
+    color: theme-text(38, 92%, 70%);
     padding: 5px 10px;
     border: 1px solid hsl(38 92% 50% / 0.4);
     border-radius: 999px;
     background: hsl(38 92% 50% / 0.08);
 
     strong {
-        color: hsl(38 92% 80%);
+        color: theme-text(38, 92%, 80%);
         font-weight: 600;
     }
 }
@@ -752,7 +752,7 @@ export default {
     .form-error {
         flex: 1;
         font-size: 12px;
-        color: hsl(0 84% 65%);
+        color: theme-text(0, 84%, 65%);
         font-variant-numeric: tabular-nums;
     }
 }
@@ -788,12 +788,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

@@ -250,6 +250,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+@use "./_base" as *;
 @use "./_auth" as *;
 
 .v2-setup-db { @include v2-auth-shell; }
@@ -327,7 +328,7 @@ fieldset.field {
         background: hsl(142 71% 45% / 0.12);
         border-color: hsl(142 71% 45% / 0.55);
 
-        .engine-name { color: hsl(142 71% 75%); }
+        .engine-name { color: theme-text(142, 71%, 75%); }
     }
 
     .engine-name {
@@ -353,19 +354,19 @@ fieldset.field {
     &.ok {
         background: hsl(142 71% 45% / 0.1);
         border-color: hsl(142 71% 45% / 0.45);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
     }
     &.bad {
         background: hsl(0 84% 60% / 0.1);
         border-color: hsl(0 84% 60% / 0.45);
-        color: hsl(0 84% 78%);
+        color: theme-text(0, 84%, 78%);
     }
 }
 
 .form-error {
     margin: 0;
     font-size: 12px;
-    color: hsl(0 84% 75%);
+    color: theme-text(0, 84%, 75%);
 }
 
 .form-foot {

@@ -226,7 +226,7 @@ export default {
             box-shadow: 0 0 0 4px hsl(142 71% 45% / 0.15);
         }
 
-        .info-status { color: hsl(142 71% 75%); }
+        .info-status { color: theme-text(142, 71%, 75%); }
     }
 
     &.tone-off {
@@ -308,8 +308,8 @@ export default {
         letter-spacing: 0.08em;
     }
 
-    .form-error { color: hsl(0 84% 65%); }
-    .form-saved { color: hsl(142 71% 65%); }
+    .form-error { color: theme-text(0, 84%, 65%); }
+    .form-saved { color: theme-text(142, 71%, 65%); }
 }
 
 .action {
@@ -341,12 +341,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

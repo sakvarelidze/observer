@@ -724,7 +724,7 @@ export default {
     &.operational {
         background: hsl(142 71% 45% / 0.12);
         border-color: hsl(142 71% 45% / 0.4);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
 
         .group-status-dot { background: hsl(142 71% 45%); }
     }
@@ -732,7 +732,7 @@ export default {
     &.degraded {
         background: hsl(38 92% 50% / 0.12);
         border-color: hsl(38 92% 50% / 0.4);
-        color: hsl(38 92% 70%);
+        color: theme-text(38, 92%, 70%);
 
         .group-status-dot { background: hsl(38 92% 55%); }
     }
@@ -740,7 +740,7 @@ export default {
     &.outage {
         background: hsl(0 84% 60% / 0.12);
         border-color: hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 75%);
+        color: theme-text(0, 84%, 75%);
 
         .group-status-dot { background: hsl(0 84% 60%); }
     }

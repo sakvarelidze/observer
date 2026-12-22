@@ -245,7 +245,7 @@ export default {
 
     &.active {
         background: hsl(142 71% 45% / 0.10);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
     }
 
     &.disabled {

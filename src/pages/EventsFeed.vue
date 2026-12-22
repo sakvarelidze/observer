@@ -608,7 +608,7 @@ export default {
     font-weight: 500;
     text-decoration: none;
 
-    &:hover { color: hsl(142 71% 70%); }
+    &:hover { color: theme-text(142, 71%, 70%); }
 }
 
 .event-status-pill {
@@ -623,10 +623,10 @@ export default {
     border: 1px solid var(--border);
     color: var(--text-faint);
 
-    &.tone-up { background: hsl(142 71% 45% / 0.16); border-color: hsl(142 71% 45% / 0.4); color: hsl(142 71% 75%); }
-    &.tone-down { background: hsl(0 84% 60% / 0.16); border-color: hsl(0 84% 60% / 0.45); color: hsl(0 84% 75%); }
-    &.tone-pending { background: hsl(38 92% 50% / 0.16); border-color: hsl(38 92% 50% / 0.4); color: hsl(38 92% 70%); }
-    &.tone-maintenance { background: hsl(217 91% 60% / 0.16); border-color: hsl(217 91% 60% / 0.4); color: hsl(217 91% 75%); }
+    &.tone-up { background: hsl(142 71% 45% / 0.16); border-color: hsl(142 71% 45% / 0.4); color: theme-text(142, 71%, 75%); }
+    &.tone-down { background: hsl(0 84% 60% / 0.16); border-color: hsl(0 84% 60% / 0.45); color: theme-text(0, 84%, 75%); }
+    &.tone-pending { background: hsl(38 92% 50% / 0.16); border-color: hsl(38 92% 50% / 0.4); color: theme-text(38, 92%, 70%); }
+    &.tone-maintenance { background: hsl(217 91% 60% / 0.16); border-color: hsl(217 91% 60% / 0.4); color: theme-text(217, 91%, 75%); }
 }
 
 .event-msg {
@@ -657,7 +657,7 @@ export default {
         justify-content: center;
         border-radius: 12px;
         background: hsl(142 71% 45% / 0.12);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
         font-size: 18px;
     }
 

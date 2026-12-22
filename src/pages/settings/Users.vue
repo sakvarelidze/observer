@@ -439,7 +439,7 @@ export default {
         flex: 1;
         text-align: left;
         font-size: 12px;
-        color: hsl(0 84% 65%);
+        color: theme-text(0, 84%, 65%);
     }
 }
 
@@ -449,7 +449,7 @@ export default {
     gap: 6px;
 
     .req {
-        color: hsl(0 84% 60%);
+        color: theme-text(0, 84%, 60%);
         margin-left: 2px;
     }
 }
@@ -516,7 +516,7 @@ export default {
 .confirm-error {
     margin-top: 8px;
     font-size: 12px;
-    color: hsl(0 84% 65%);
+    color: theme-text(0, 84%, 65%);
     display: block;
 }
 
@@ -594,7 +594,7 @@ export default {
     &.admin {
         background: hsl(265 78% 60% / 0.14);
         border-color: hsl(265 78% 60% / 0.4);
-        color: hsl(265 78% 75%);
+        color: theme-text(265, 78%, 75%);
     }
 
     &.muted {
@@ -605,7 +605,7 @@ export default {
     &.self {
         background: hsl(142 71% 45% / 0.14);
         border-color: hsl(142 71% 45% / 0.4);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
     }
 }
 
@@ -648,7 +648,7 @@ export default {
 
     &.danger:hover:not(:disabled) {
         background: hsl(0 84% 60% / 0.12);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
         border-color: hsl(0 84% 60% / 0.4);
     }
 }
@@ -672,7 +672,7 @@ export default {
         justify-content: center;
         border-radius: 12px;
         background: hsl(265 78% 60% / 0.12);
-        color: hsl(265 78% 75%);
+        color: theme-text(265, 78%, 75%);
         font-size: 18px;
     }
 
@@ -722,12 +722,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

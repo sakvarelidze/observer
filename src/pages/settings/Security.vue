@@ -779,7 +779,7 @@ export default {
     gap: 6px;
 
     .req {
-        color: hsl(0 84% 60%);
+        color: theme-text(0, 84%, 60%);
         margin-left: 2px;
     }
 }
@@ -838,7 +838,7 @@ export default {
 .confirm-error {
     margin-top: 8px;
     font-size: 12px;
-    color: hsl(0 84% 65%);
+    color: theme-text(0, 84%, 65%);
     display: block;
 }
 
@@ -856,8 +856,8 @@ export default {
         letter-spacing: 0.08em;
     }
 
-    .form-error { color: hsl(0 84% 65%); }
-    .form-saved { color: hsl(142 71% 65%); }
+    .form-error { color: theme-text(0, 84%, 65%); }
+    .form-saved { color: theme-text(142, 71%, 65%); }
 }
 
 .twofa-body {
@@ -966,7 +966,7 @@ export default {
     .form-error {
         flex: 1;
         font-size: 12px;
-        color: hsl(0 84% 65%);
+        color: theme-text(0, 84%, 65%);
     }
 }
 
@@ -1000,12 +1000,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }
@@ -1013,12 +1013,12 @@ export default {
     &.danger-outline {
         background: transparent;
         border-color: hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(0 84% 60% / 0.12);
             border-color: hsl(0 84% 60% / 0.7);
-            color: hsl(0 84% 80%);
+            color: theme-text(0, 84%, 80%);
         }
     }
 }

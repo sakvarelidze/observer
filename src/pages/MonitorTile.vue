@@ -234,7 +234,7 @@ export default {
     letter-spacing: 0.04em;
 
     .meta-uptime {
-        color: var(--status);
+        color: var(--status-text);
         font-weight: 600;
     }
 
@@ -242,7 +242,7 @@ export default {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        color: hsl(38 92% 60%);
+        color: theme-text(38, 92%, 60%);
         font-weight: 600;
         // The bottom row uses justify-content: space-between, so dropping a
         // middle child redistributes everything to three points; that's the
@@ -253,7 +253,7 @@ export default {
         }
 
         &.expired {
-            color: hsl(0 84% 65%);
+            color: theme-text(0, 84%, 65%);
         }
     }
 }

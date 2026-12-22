@@ -720,19 +720,19 @@ export default {
         &.accent {
             background: hsl(142 71% 45% / 0.14);
             border-color: hsl(142 71% 45% / 0.45);
-            color: hsl(142 71% 65%);
+            color: theme-text(142, 71%, 65%);
 
             &:hover {
                 background: hsl(142 71% 45% / 0.22);
                 border-color: hsl(142 71% 45% / 0.7);
-                color: hsl(142 71% 75%);
+                color: theme-text(142, 71%, 75%);
             }
         }
 
         &.danger:hover {
             background: hsl(0 84% 60% / 0.12);
             border-color: hsl(0 84% 60% / 0.45);
-            color: hsl(0 84% 70%);
+            color: theme-text(0, 84%, 70%);
         }
 
         &:disabled {
@@ -837,7 +837,7 @@ export default {
     font-weight: 600;
     letter-spacing: -0.02em;
     text-transform: uppercase;
-    color: var(--status);
+    color: var(--status-text);
     line-height: 1;
 }
 
@@ -921,7 +921,7 @@ export default {
     }
 
     &.accent .stat-value {
-        color: var(--status);
+        color: var(--status-text);
     }
 
     // Cert-expiry pill colors. Border tint + value color move together so
@@ -930,7 +930,7 @@ export default {
         border-color: hsl(142 71% 30%);
 
         .stat-value {
-            color: hsl(142 71% 55%);
+            color: theme-text(142, 71%, 55%);
         }
     }
 
@@ -938,7 +938,7 @@ export default {
         border-color: hsl(38 92% 35%);
 
         .stat-value {
-            color: hsl(38 92% 60%);
+            color: theme-text(38, 92%, 60%);
         }
     }
 
@@ -946,7 +946,7 @@ export default {
         border-color: hsl(0 84% 40%);
 
         .stat-value {
-            color: hsl(0 84% 65%);
+            color: theme-text(0, 84%, 65%);
         }
     }
 
@@ -1043,7 +1043,7 @@ export default {
         font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: var(--event-color);
+        color: color-mix(in srgb, var(--event-color), black var(--status-darken));
         font-weight: 600;
     }
 

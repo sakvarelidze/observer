@@ -494,7 +494,7 @@ export default {
     &.tone-on {
         background: hsl(142 71% 45% / 0.14);
         border-color: hsl(142 71% 45% / 0.45);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
 
         .status-pill-dot {
             background: hsl(142 71% 45%);
@@ -528,8 +528,8 @@ export default {
         text-align: left;
     }
 
-    .form-error { color: hsl(0 84% 65%); }
-    .form-saved { color: hsl(142 71% 65%); }
+    .form-error { color: theme-text(0, 84%, 65%); }
+    .form-saved { color: theme-text(142, 71%, 65%); }
 }
 
 .info-banner {
@@ -600,7 +600,7 @@ export default {
     &.tone-warn {
         border-color: hsl(38 92% 50% / 0.4);
         background: hsl(38 92% 50% / 0.06);
-        color: hsl(38 92% 70%);
+        color: theme-text(38, 92%, 70%);
 
         .info-dot {
             background: hsl(38 92% 50%);
@@ -611,7 +611,7 @@ export default {
     &.tone-error {
         border-color: hsl(0 84% 60% / 0.4);
         background: hsl(0 84% 60% / 0.06);
-        color: hsl(0 84% 75%);
+        color: theme-text(0, 84%, 75%);
 
         .info-dot {
             background: hsl(0 84% 60%);
@@ -647,12 +647,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }
@@ -660,12 +660,12 @@ export default {
     &.danger-outline {
         background: transparent;
         border-color: hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(0 84% 60% / 0.12);
             border-color: hsl(0 84% 60% / 0.7);
-            color: hsl(0 84% 80%);
+            color: theme-text(0, 84%, 80%);
         }
     }
 }
@@ -677,6 +677,6 @@ export default {
     letter-spacing: 0.08em;
 }
 
-.form-error { color: hsl(0 84% 65%); }
-.form-saved { color: hsl(142 71% 65%); }
+.form-error { color: theme-text(0, 84%, 65%); }
+.form-saved { color: theme-text(142, 71%, 65%); }
 </style>
