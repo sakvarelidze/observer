@@ -770,6 +770,21 @@ def test_slow_message_format_includes_threshold():
     assert "Threshold: 1000ms" in fmt["text"]
 
 
+
+@pytest.mark.asyncio
+async def test_slow_alerts_show_threshold_and_do_not_page(monkeypatch):
+    monitor = {"name": "BPN", "type": "http", "url": "https://www.bpn.ge/"}
+    heartbeat = {"event": "slow", "ping": 5234, "threshold_ms": 1000, "msg": ""}
+    dummy = DummyPostClient()
+    monkeypatch.setattr(httpx, "AsyncClient", lambda *a, **k: dummy)
+
+    await get_provider("discord").send({"webhook_url": "http://discord"}, "", monitor, heartbeat)
+    fields = {f["name"]: f["value"] for f in dummy.params["embeds"][0]["fields"]}
+    assert fields["Response"] == "5234ms" and fields["Threshold"] == "1000ms"
+
+    await get_provider("pagerduty").send({"pagerduty_integration_key": "k"}, "", monitor, heartbeat)
+    assert dummy.params["payload"]["severity"] == "warning"
+
 def test_incidents_groups_consecutive_down_runs(tmp_path):
     """Two separated DOWN runs produce two distinct incidents; the
     closing UP probe of each run becomes its ended_at."""
