@@ -262,7 +262,7 @@ export default {
                 return false;
             }
             try {
-                return dayjs(key.expires).isBefore(dayjs());
+                return dayjs.utc(key.expires).isBefore(dayjs());
             } catch (e) {
                 return false;
             }

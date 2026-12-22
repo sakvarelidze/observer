@@ -1515,6 +1515,15 @@ def test_api_key_records_last_use(client):
     assert last_used() == first  # throttled to one write a minute
 
 
+def test_api_key_expiry_is_stored_as_utc(client):
+    client.post(
+        "/api/api-keys",
+        json={"name": "tz", "role": "read", "expires": "2030-01-01T12:00:00+04:00"},
+    )
+    key = next(k for k in client.get("/api/api-keys").json() if k["name"] == "tz")
+    assert key["expires"] == "2030-01-01T08:00:00"
+
+
 def test_status_page_uptime_one_down_in_window(client):
     """1 down + 100 ups inside the 24h window → 100/(101) = 99.0099%."""
     from server.db import database, models
