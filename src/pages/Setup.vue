@@ -127,6 +127,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+@use "./_base" as *;
 @use "./_auth" as *;
 
 .v2-setup { @include v2-auth-shell; }
@@ -154,7 +155,7 @@ select.input {
     line-height: 1.5;
     color: var(--text-faint);
 
-    &.mismatch { color: hsl(0 84% 70%); }
+    &.mismatch { color: theme-text(0, 84%, 70%); }
 }
 
 .btn-primary { @include v2-auth-button; }

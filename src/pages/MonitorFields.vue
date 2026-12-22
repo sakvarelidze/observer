@@ -415,17 +415,11 @@
                     <span class="field-label">ignore TLS errors</span>
                     <span class="field-help">skip certificate verification. useful for self-signed dev environments, dangerous in prod.</span>
                 </div>
-                <button
-                    type="button"
-                    class="toggle"
-                    :class="{ on: form.tlsVerifyMode === 'insecure' }"
-                    role="switch"
-                    :aria-checked="form.tlsVerifyMode === 'insecure' ? 'true' : 'false'"
-                    @click="form.tlsVerifyMode = form.tlsVerifyMode === 'insecure' ? 'system' : 'insecure'"
-                >
-                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                    <span class="toggle-label">{{ form.tlsVerifyMode === "insecure" ? "ignored" : "verifying" }}</span>
-                </button>
+                <Toggle
+                    :model-value="form.tlsVerifyMode === 'insecure'"
+                    aria-label="ignore TLS errors"
+                    @update:model-value="form.tlsVerifyMode = $event ? 'insecure' : 'system'"
+                />
             </div>
 
             <div
@@ -436,18 +430,12 @@
                     <span class="field-label">certificate expiry alert</span>
                     <span class="field-help">notify when the cert is within the threshold of expiring.</span>
                 </div>
-                <button
-                    type="button"
-                    class="toggle"
-                    :class="{ on: form.expiryNotification && form.tlsVerifyMode !== 'insecure' }"
-                    role="switch"
-                    :aria-checked="form.expiryNotification ? 'true' : 'false'"
+                <Toggle
+                    :model-value="!!form.expiryNotification && form.tlsVerifyMode !== 'insecure'"
                     :disabled="form.tlsVerifyMode === 'insecure'"
-                    @click="form.expiryNotification = !form.expiryNotification"
-                >
-                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                    <span class="toggle-label">{{ form.expiryNotification ? "on" : "off" }}</span>
-                </button>
+                    aria-label="certificate expiry alert"
+                    @update:model-value="form.expiryNotification = $event"
+                />
             </div>
 
             <label v-if="form.expiryNotification && form.tlsVerifyMode !== 'insecure'" class="field">
@@ -674,22 +662,14 @@
                 <span class="field-label">monitor active</span>
                 <span class="field-help">running monitors fire probes on every interval. paused monitors stop entirely.</span>
             </div>
-            <button
-                type="button"
-                class="toggle"
-                :class="{ on: form.active }"
-                role="switch"
-                :aria-checked="form.active ? 'true' : 'false'"
-                @click="form.active = !form.active"
-            >
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                <span class="toggle-label">{{ form.active ? "running" : "paused" }}</span>
-            </button>
+            <Toggle v-model="form.active" aria-label="monitor active" />
         </div>
     </div>
 </template>
 
 <script>
+import Toggle from "../components/Toggle.vue";
+
 // MonitorFields intentionally mutates the parent's reactive `form` object
 // to keep the API ergonomic, Vue 3 reactivity propagates property
 // mutations on shared object references, so a v-model-per-field roundtrip
@@ -803,6 +783,7 @@ export const NOTIF_PROVIDERS = [
 
 export default {
     name: "MonitorFields",
+    components: { Toggle },
     props: {
         // The form state. Mutated in place, the parent owns the object,
         // we just write into its fields. Vue 3 reactivity propagates the
@@ -1228,7 +1209,7 @@ export default {
     gap: 6px;
 
     .req {
-        color: hsl(0 84% 60%);
+        color: theme-text(0, 84%, 60%);
         margin-left: 2px;
     }
 }
@@ -1258,7 +1239,7 @@ export default {
     code {
         font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
-        font-size: 10.5px;
+        font-size: 11px;
         padding: 1px 5px;
         background: var(--bg-soft);
         border: 1px solid var(--border);
@@ -1269,7 +1250,7 @@ export default {
 
 .field-error {
     font-size: 12px;
-    color: hsl(0 84% 65%);
+    color: theme-text(0, 84%, 65%);
     margin-top: 4px;
 }
 
@@ -1344,7 +1325,7 @@ export default {
     }
 
     .section-divider-label {
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.18em;
         font-weight: 600;
@@ -1371,57 +1352,6 @@ export default {
     &.is-disabled {
         opacity: 0.5;
     }
-}
-
-.toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text-muted);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on {
-        color: hsl(142 71% 70%);
-        .toggle-track {
-            background: hsl(142 71% 45% / 0.22);
-            border-color: hsl(142 71% 45% / 0.5);
-        }
-        .toggle-thumb {
-            transform: translateX(16px);
-            background: hsl(142 71% 60%);
-        }
-    }
-
-    &:disabled { cursor: not-allowed; }
 }
 
 .chips-input {
@@ -1452,7 +1382,7 @@ export default {
     border: 1px solid hsl(142 71% 45% / 0.32);
     border-radius: 999px;
     font-size: 12px;
-    color: hsl(142 71% 75%);
+    color: theme-text(142, 71%, 75%);
     font-variant-numeric: tabular-nums;
     line-height: 1;
 
@@ -1608,10 +1538,10 @@ export default {
         appearance: none;
         background: transparent;
         border: 1px solid hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 65%);
+        color: theme-text(0, 84%, 65%);
         border-radius: 6px;
         padding: 4px 10px;
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         cursor: pointer;
@@ -1620,7 +1550,7 @@ export default {
         &:hover {
             background: hsl(0 84% 60% / 0.12);
             border-color: hsl(0 84% 60% / 0.7);
-            color: hsl(0 84% 75%);
+            color: theme-text(0, 84%, 75%);
         }
     }
 
@@ -1631,7 +1561,7 @@ export default {
         margin: 0;
 
         dt {
-            font-size: 10.5px;
+            font-size: 11px;
             color: var(--text-faint);
             text-transform: uppercase;
             letter-spacing: 0.1em;
@@ -1718,7 +1648,7 @@ export default {
     appearance: none;
     background: hsl(142 71% 45% / 0.10);
     border: 1px solid hsl(142 71% 45% / 0.4);
-    color: hsl(142 71% 70%);
+    color: theme-text(142, 71%, 70%);
     border-radius: 8px;
     padding: 0 12px;
     font-size: 11px;
@@ -1733,7 +1663,7 @@ export default {
     &:hover {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.6);
-        color: hsl(142 71% 80%);
+        color: theme-text(142, 71%, 80%);
     }
 
     &.active {
@@ -1773,7 +1703,7 @@ export default {
         flex: 1;
         text-align: left;
         font-size: 12px;
-        color: hsl(0 84% 65%);
+        color: theme-text(0, 84%, 65%);
     }
 }
 
@@ -1901,7 +1831,7 @@ export default {
     &.on {
         background: hsl(142 71% 45% / 0.16);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 80%);
+        color: theme-text(142, 71%, 80%);
     }
 
     &:disabled {
@@ -1920,7 +1850,7 @@ export default {
     .notif-chip-dot.on { background: hsl(142 71% 55%); }
 
     .notif-chip-tag {
-        font-size: 9.5px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         padding: 2px 5px;
@@ -1984,12 +1914,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

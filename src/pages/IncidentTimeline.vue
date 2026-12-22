@@ -258,7 +258,7 @@ export default {
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: var(--text-faint);
+    color: var(--text-muted);
     font-weight: 500;
 }
 
@@ -297,7 +297,7 @@ export default {
     &:hover { color: var(--text); }
     &.active {
         background: hsl(0 84% 60% / 0.15);
-        color: hsl(0 84% 78%);
+        color: theme-text(0, 84%, 78%);
     }
 }
 
@@ -396,13 +396,13 @@ export default {
 }
 
 .incident-pill {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     background: hsl(0 84% 60% / 0.15);
     border: 1px solid hsl(0 84% 60% / 0.45);
-    color: hsl(0 84% 78%);
+    color: theme-text(0, 84%, 78%);
     padding: 2px 8px;
     border-radius: 4px;
     flex: none;
@@ -410,7 +410,7 @@ export default {
     &.ongoing {
         background: hsl(38 92% 50% / 0.15);
         border-color: hsl(38 92% 50% / 0.55);
-        color: hsl(38 92% 75%);
+        color: theme-text(38, 92%, 75%);
     }
 }
 

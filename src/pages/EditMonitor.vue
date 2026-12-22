@@ -640,7 +640,7 @@ function safeParseJson(raw) {
         justify-content: center;
         background: hsl(217 91% 60% / 0.12);
         border-radius: 12px;
-        color: hsl(217 91% 70%);
+        color: theme-text(217, 91%, 70%);
         font-size: 18px;
     }
 
@@ -687,8 +687,8 @@ function safeParseJson(raw) {
         font-variant-numeric: tabular-nums;
     }
 
-    .form-error { color: hsl(0 84% 65%); }
-    .form-dirty { color: hsl(38 92% 60%); }
+    .form-error { color: theme-text(0, 84%, 65%); }
+    .form-dirty { color: theme-text(38, 92%, 60%); }
 }
 
 .action {
@@ -725,12 +725,12 @@ function safeParseJson(raw) {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }

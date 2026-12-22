@@ -62,16 +62,11 @@
                         </div>
 
                         <div class="notif-row-actions">
-                            <button
-                                type="button"
-                                class="row-toggle-btn"
-                                :class="{ on: channel.active }"
-                                :title="channel.active ? 'Click to disable' : 'Click to enable'"
-                                @click="toggleActive(channel)"
-                            >
-                                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                                <span class="toggle-label">{{ channel.active ? "on" : "off" }}</span>
-                            </button>
+                            <Toggle
+                                :model-value="!!channel.active"
+                                :aria-label="`${channel.name} enabled`"
+                                @update:model-value="toggleActive(channel)"
+                            />
                             <button
                                 type="button"
                                 class="row-btn"
@@ -155,6 +150,7 @@
 </template>
 
 <script>
+import Toggle from "../../components/Toggle.vue";
 import LoaderBars from "../LoaderBars.vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
 import ChannelForm from "./ChannelForm.vue";
@@ -175,9 +171,12 @@ const TONE_BY_TYPE = {
 
 export default {
     name: "SettingsNotifications",
-    components: { LoaderBars,
+    components: {
         ChannelForm,
-        ConfirmDialog },
+        ConfirmDialog,
+        LoaderBars,
+        Toggle,
+    },
     data() {
         return {
             channels: [],
@@ -544,12 +543,12 @@ export default {
     background: var(--control);
     color: var(--text-muted);
 
-    &.tone-purple { background: hsl(265 78% 60% / 0.16); color: hsl(265 78% 75%); }
-    &.tone-yellow { background: hsl(48 92% 55% / 0.16); color: hsl(48 92% 70%); }
-    &.tone-blue { background: hsl(217 91% 60% / 0.16); color: hsl(217 91% 75%); }
-    &.tone-green { background: hsl(142 71% 45% / 0.16); color: hsl(142 71% 75%); }
-    &.tone-red { background: hsl(0 84% 60% / 0.16); color: hsl(0 84% 75%); }
-    &.tone-orange { background: hsl(28 92% 55% / 0.16); color: hsl(28 92% 70%); }
+    &.tone-purple { background: hsl(265 78% 60% / 0.16); color: theme-text(265, 78%, 75%); }
+    &.tone-yellow { background: hsl(48 92% 55% / 0.16); color: theme-text(48, 92%, 70%); }
+    &.tone-blue { background: hsl(217 91% 60% / 0.16); color: theme-text(217, 91%, 75%); }
+    &.tone-green { background: hsl(142 71% 45% / 0.16); color: theme-text(142, 71%, 75%); }
+    &.tone-red { background: hsl(0 84% 60% / 0.16); color: theme-text(0, 84%, 75%); }
+    &.tone-orange { background: hsl(28 92% 55% / 0.16); color: theme-text(28, 92%, 70%); }
 }
 
 .notif-row-body {
@@ -574,7 +573,7 @@ export default {
 }
 
 .notif-row-badge {
-    font-size: 9.5px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     padding: 2px 6px;
@@ -584,7 +583,7 @@ export default {
     &.default {
         background: hsl(142 71% 45% / 0.14);
         border-color: hsl(142 71% 45% / 0.4);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
     }
 
     &.muted {
@@ -604,58 +603,6 @@ export default {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-}
-
-.row-toggle-btn {
-    appearance: none;
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 28px;
-        height: 16px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 1px;
-        left: 1px;
-        width: 12px;
-        height: 12px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on {
-        color: hsl(142 71% 70%);
-
-        .toggle-track {
-            background: hsl(142 71% 45% / 0.22);
-            border-color: hsl(142 71% 45% / 0.5);
-        }
-
-        .toggle-thumb {
-            transform: translateX(12px);
-            background: hsl(142 71% 60%);
-        }
-    }
 }
 
 .row-btn {
@@ -683,7 +630,7 @@ export default {
 
     &.danger:hover {
         background: hsl(0 84% 60% / 0.12);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
         border-color: hsl(0 84% 60% / 0.4);
     }
 }
@@ -709,7 +656,7 @@ export default {
         justify-content: center;
         border-radius: 12px;
         background: hsl(217 91% 60% / 0.08);
-        color: hsl(217 91% 70%);
+        color: theme-text(217, 91%, 70%);
         font-size: 18px;
     }
 
@@ -759,12 +706,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }
@@ -790,12 +737,12 @@ export default {
 
     &.tone-up {
         border-color: hsl(142 71% 45% / 0.55);
-        color: hsl(142 71% 80%);
+        color: theme-text(142, 71%, 80%);
     }
 
     &.tone-down {
         border-color: hsl(0 84% 60% / 0.55);
-        color: hsl(0 84% 80%);
+        color: theme-text(0, 84%, 80%);
     }
 }
 

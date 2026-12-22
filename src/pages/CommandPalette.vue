@@ -196,7 +196,7 @@ export default {
                     id: "nav.api-keys",
                     category: "navigation",
                     icon: "link",
-                    label: "API Keys",
+                    label: "API keys",
                     secondary: "/settings/api-keys",
                     keywords: [ "token", "programmatic", "automation", "ci" ],
                     to: "/settings/api-keys",
@@ -223,7 +223,7 @@ export default {
                     id: "nav.monitor-history",
                     category: "navigation",
                     icon: "stream",
-                    label: "Monitor History",
+                    label: "Monitor history",
                     secondary: "/settings/monitor-history",
                     keywords: [ "retention", "purge", "data", "heartbeats" ],
                     to: "/settings/monitor-history",
@@ -232,7 +232,7 @@ export default {
                     id: "nav.reverse-proxy",
                     category: "navigation",
                     icon: "external-link-square-alt",
-                    label: "Reverse Proxy",
+                    label: "Reverse proxy",
                     secondary: "/settings/reverse-proxy",
                     keywords: [ "cloudflared", "cloudflare", "tunnel", "trust", "x-forwarded" ],
                     to: "/settings/reverse-proxy",
@@ -564,7 +564,7 @@ export default {
     align-items: center;
     justify-content: space-between;
     padding: 12px 10px 6px;
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
     color: var(--text-faint);
@@ -618,7 +618,7 @@ export default {
 
     .palette-item.active & {
         background: hsl(142 71% 45% / 0.2);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
     }
 }
 
@@ -705,7 +705,7 @@ export default {
     }
 
     .foot-brand {
-        font-size: 10px;
+        font-size: 11px;
         opacity: 0.6;
     }
 }
@@ -721,7 +721,7 @@ export default {
     border: 1px solid var(--border);
     background: var(--bg-soft);
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: 11px;
     font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
         Monaco, Consolas, monospace;
     text-transform: none;

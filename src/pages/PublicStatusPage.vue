@@ -203,7 +203,7 @@ export default {
             // operational / degraded / outage / maintenance / unknown
             const monitors = this.monitors;
             if (monitors.length === 0) {
-                return "operational";
+                return "unknown";
             }
             let down = 0;
             let pending = 0;
@@ -238,6 +238,9 @@ export default {
             return known > 0 ? "operational" : "unknown";
         },
         overallHeadline() {
+            if (this.monitors.length === 0) {
+                return "No monitors yet";
+            }
             switch (this.overallKey) {
                 case "operational": return "All Systems Operational";
                 case "degraded": return "Partially Degraded";
@@ -629,7 +632,7 @@ export default {
     }
 
     .banner-eyebrow {
-        font-size: 10.5px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.14em;
         color: var(--text-faint);
@@ -730,7 +733,7 @@ export default {
     &.operational {
         background: hsl(142 71% 45% / 0.12);
         border-color: hsl(142 71% 45% / 0.4);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
 
         .group-status-dot { background: hsl(142 71% 45%); }
     }
@@ -738,7 +741,7 @@ export default {
     &.degraded {
         background: hsl(38 92% 50% / 0.12);
         border-color: hsl(38 92% 50% / 0.4);
-        color: hsl(38 92% 70%);
+        color: theme-text(38, 92%, 70%);
 
         .group-status-dot { background: hsl(38 92% 55%); }
     }
@@ -746,7 +749,7 @@ export default {
     &.outage {
         background: hsl(0 84% 60% / 0.12);
         border-color: hsl(0 84% 60% / 0.4);
-        color: hsl(0 84% 75%);
+        color: theme-text(0, 84%, 75%);
 
         .group-status-dot { background: hsl(0 84% 60%); }
     }
@@ -823,7 +826,7 @@ export default {
     line-height: 1;
 
     .pct-suffix {
-        font-size: 9.5px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: var(--text-faint);

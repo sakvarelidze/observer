@@ -15,7 +15,10 @@
 
         <main class="main">
             <header class="page-head">
-                <p class="page-sub">public dashboards your users can subscribe to. each one is a curated subset of your monitors.</p>
+                <div class="page-head-text">
+                    <h2 class="page-title">Status pages</h2>
+                    <p class="page-sub">public dashboards your users can subscribe to. each one is a curated subset of your monitors.</p>
+                </div>
                 <router-link to="/status-pages/new" class="action primary">
                     <font-awesome-icon icon="plus" />
                     <span>new page</span>
@@ -245,9 +248,22 @@ export default {
 
 .page-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
+
+    .page-head-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+    }
 
     .page-sub {
         margin: 0;
@@ -342,7 +358,7 @@ export default {
     gap: 5px;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     border: 1px solid var(--border);
@@ -352,7 +368,7 @@ export default {
     &.public {
         background: hsl(142 71% 45% / 0.12);
         border-color: hsl(142 71% 45% / 0.4);
-        color: hsl(142 71% 75%);
+        color: theme-text(142, 71%, 75%);
     }
 }
 
@@ -393,7 +409,7 @@ export default {
 
     &.danger:hover {
         background: hsl(0 84% 60% / 0.12);
-        color: hsl(0 84% 70%);
+        color: theme-text(0, 84%, 70%);
         border-color: hsl(0 84% 60% / 0.4);
     }
 }
@@ -417,7 +433,7 @@ export default {
         justify-content: center;
         border-radius: 12px;
         background: hsl(217 91% 60% / 0.12);
-        color: hsl(217 91% 75%);
+        color: theme-text(217, 91%, 75%);
         font-size: 18px;
     }
 
@@ -465,12 +481,12 @@ export default {
     &.primary {
         background: hsl(142 71% 45% / 0.18);
         border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
+        color: theme-text(142, 71%, 70%);
 
         &:hover:not(:disabled) {
             background: hsl(142 71% 45% / 0.28);
             border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
+            color: theme-text(142, 71%, 80%);
             transform: translateY(-1px);
         }
     }
