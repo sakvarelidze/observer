@@ -1,66 +1,50 @@
 import { defineConfig, devices } from "@playwright/test";
+import path from "path";
 
 const port = 30001;
 export const url = `http://localhost:${port}`;
+// Run from the repo root (npm run test-e2e).
+export const authFile = path.resolve("private/playwright-auth.json");
 
 export default defineConfig({
-    // Look for test files in the "tests" directory, relative to this configuration file.
     testDir: "../test/e2e/specs",
     outputDir: "../private/playwright-test-results",
     fullyParallel: false,
-    locale: "en-US",
-
-    // Fail the build on CI if you accidentally left test.only in the source code.
-    forbidOnly: !!process.env.CI,
-
-    // Retry on CI only.
-    retries: process.env.CI ? 2 : 0,
-
-    // Opt out of parallel tests on CI.
     workers: 1,
-
-    // Reporter to use
-    reporter: [
-        [
-            "html", {
-                outputFolder: "../private/playwright-report",
-                open: "never",
-            }
-        ],
-    ],
+    forbidOnly: !!process.env.CI,
+    retries: process.env.CI ? 2 : 0,
+    reporter: [[ "list" ], [ "html", { outputFolder: "../private/playwright-report",
+        open: "never" }]],
 
     use: {
-        // Base URL to use in actions like `await page.goto('/')`.
         baseURL: url,
-
-        // Collect trace when retrying the failed test.
+        locale: "en-US",
         trace: "on-first-retry",
     },
 
-    // Configure projects for major browsers.
     projects: [
         {
-            name: "run-once setup",
-            testMatch: /setup-process\.once\.js/,
+            name: "setup",
+            testMatch: /setup\.once\.js/,
             use: { ...devices["Desktop Chrome"] },
         },
         {
             name: "specs",
-            use: { ...devices["Desktop Chrome"] },
-            dependencies: [ "run-once setup" ],
+            testIgnore: /setup\.once\.js/,
+            use: { ...devices["Desktop Chrome"],
+                storageState: authFile },
+            dependencies: [ "setup" ],
         },
-        /*
-        {
-            name: "firefox",
-            use: { browserName: "firefox" }
-        },*/
     ],
 
-    // Run your local dev server before starting the tests.
+    // A fresh SQLite database per run; the backend serves the built UI itself.
     webServer: {
-        command: `node extra/remove-playwright-test-data.js && cross-env NODE_ENV=development python3 server/server.py --port=${port} --data-file=./data/playwright-test/data.json`,
-        url,
+        command: "rm -f data/playwright-test.db && npm run build && "
+            + "cross-env DATABASE_URL=sqlite+aiosqlite:///./data/playwright-test.db JWT_SECRET=playwright-only-secret-playwright "
+            + `python3 -m server.server --host 127.0.0.1 --port ${port}`,
+        url: `${url}/api/entry-page`,
         reuseExistingServer: false,
+        timeout: 120000,
         cwd: "../",
     },
 });
