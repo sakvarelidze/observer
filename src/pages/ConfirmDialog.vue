@@ -44,7 +44,7 @@
 
 <script>
 export default {
-    name: "ConfirmV2",
+    name: "ConfirmDialog",
     props: {
         open: { type: Boolean,
             default: false },

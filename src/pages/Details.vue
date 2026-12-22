@@ -146,7 +146,7 @@
 
     <CommandPalette />
 
-    <ConfirmV2
+    <ConfirmDialog
         :open="!!confirmAction"
         :tone="confirmAction?.tone || 'primary'"
         :title="confirmAction?.title || ''"
@@ -167,10 +167,10 @@
 
 <script>
 import dayjs from "dayjs";
-import { humanizeStatusMessage } from "../../util-frontend";
-import HeartbeatBar from "../../components/HeartbeatBar.vue";
+import { humanizeStatusMessage } from "../util-frontend";
+import HeartbeatBar from "../components/HeartbeatBar.vue";
 import CommandPalette from "./CommandPalette.vue";
-import ConfirmV2 from "./ConfirmV2.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import BadgeEmbed from "./BadgeEmbed.vue";
@@ -188,10 +188,10 @@ const STATUS_WORD = {
 const V2_EDITABLE_TYPES = new Set([ "http", "port", "ping", "push" ]);
 
 export default {
-    name: "DetailsV2",
+    name: "Details",
     components: { BadgeEmbed,
         CommandPalette,
-        ConfirmV2,
+        ConfirmDialog,
         HeartbeatBar,
         IncidentTimeline,
         LoaderBars,

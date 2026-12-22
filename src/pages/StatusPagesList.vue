@@ -91,7 +91,7 @@
 
         <CommandPalette />
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="!!pendingDelete"
             tone="danger"
             title="delete status page"
@@ -102,20 +102,20 @@
             @confirm="confirmedDelete"
         >
             Permanently delete the page at <code>/status/{{ pendingDelete?.slug }}</code>? Visitors hitting that URL will see a 404. Monitors aren't affected.
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import CommandPalette from "./CommandPalette.vue";
-import ConfirmV2 from "./ConfirmV2.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 
 export default {
-    name: "StatusPagesListV2",
+    name: "StatusPagesList",
     components: { CommandPalette,
-        ConfirmV2,
+        ConfirmDialog,
         LoaderBars,
         MenuTrigger },
     data() {

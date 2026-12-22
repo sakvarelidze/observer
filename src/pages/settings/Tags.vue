@@ -109,7 +109,7 @@
             </div>
         </div>
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="!!pendingDelete"
             tone="danger"
             title="delete tag"
@@ -120,13 +120,13 @@
             @confirm="confirmedDelete"
         >
             Remove <strong>{{ pendingDelete?.name }}</strong> from every monitor that uses it? This can't be undone.
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import LoaderBars from "../LoaderBars.vue";
-import ConfirmV2 from "../ConfirmV2.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
 import ColorSwatches from "./ColorSwatches.vue";
 import { TAG_COLORS } from "../MonitorFields.vue";
 
@@ -134,7 +134,7 @@ export default {
     name: "SettingsTags",
     components: { LoaderBars,
         ColorSwatches,
-        ConfirmV2 },
+        ConfirmDialog },
     data() {
         return {
             tags: [],

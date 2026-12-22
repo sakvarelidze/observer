@@ -132,7 +132,7 @@
             </div>
         </div>
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="!!confirmAction"
             :tone="confirmAction?.tone || 'primary'"
             :title="confirmAction?.title || ''"
@@ -155,18 +155,18 @@
                 @keydown.enter.prevent="runConfirm"
             >
             <span v-if="confirmAction?.error" class="confirm-error">{{ confirmAction.error }}</span>
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import LoaderBars from "../LoaderBars.vue";
-import ConfirmV2 from "../ConfirmV2.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
 
 export default {
     name: "SettingsUsers",
     components: { LoaderBars,
-        ConfirmV2 },
+        ConfirmDialog },
     data() {
         return {
             users: [],

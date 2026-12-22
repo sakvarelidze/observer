@@ -139,7 +139,7 @@
             </Teleport>
         </div>
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="!!pendingDelete"
             tone="danger"
             title="delete channel"
@@ -150,13 +150,13 @@
             @confirm="confirmedDelete"
         >
             Remove <strong>{{ pendingDelete?.name }}</strong>? Monitors that use it will stop receiving alerts via this channel.
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import LoaderBars from "../LoaderBars.vue";
-import ConfirmV2 from "../ConfirmV2.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
 import ChannelForm from "./ChannelForm.vue";
 import { NOTIF_PROVIDERS } from "../MonitorFields.vue";
 
@@ -177,7 +177,7 @@ export default {
     name: "SettingsNotifications",
     components: { LoaderBars,
         ChannelForm,
-        ConfirmV2 },
+        ConfirmDialog },
     data() {
         return {
             channels: [],

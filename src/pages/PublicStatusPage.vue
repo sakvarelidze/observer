@@ -119,7 +119,7 @@
 
 <script>
 import dayjs from "dayjs";
-import { humanizeStatusMessage } from "../../util-frontend";
+import { humanizeStatusMessage } from "../util-frontend";
 import LoaderBars from "./LoaderBars.vue";
 
 const HEARTBEAT_BAR_SLOTS = 90;
@@ -132,7 +132,7 @@ const STATUS_KEY_BY_NUM = {
 };
 
 export default {
-    name: "PublicStatusPageV2",
+    name: "PublicStatusPage",
     components: { LoaderBars },
     props: {
         // Optional override for the matched-domain entrypoint where the

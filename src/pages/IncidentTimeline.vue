@@ -64,7 +64,7 @@
 
 <script>
 import dayjs from "dayjs";
-import { humanizeStatusMessage } from "../../util-frontend";
+import { humanizeStatusMessage } from "../util-frontend";
 import LoaderBars from "./LoaderBars.vue";
 
 export default {

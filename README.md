@@ -83,8 +83,8 @@ The frontend will be available at `http://localhost:3000`, the API at `http://lo
 ```
 
 - **Backend**: `server/` is a FastAPI app. The runner is a `@repeat_every` task that fans monitor probes out via `asyncio.gather`, persists heartbeats, and dispatches notifications via fire-and-forget tasks so a slow webhook can't delay the next tick. SQLAlchemy 2.0 async ORM, SQLite by default (`aiosqlite`), Postgres supported via `asyncpg`.
-- **Frontend**: `src/` is a Vue 3 SPA built with Vite. v2 pages live under `src/pages/v2/`. Scoped SCSS, no runtime template compiler.
-- **Notification providers**: `server/notification_providers/<name>.py`. Each is a small `NotificationProvider` subclass that builds its native payload from the structured primitives `build_status_message` returns. Dropping in a new provider is a one-file change plus a frontend catalog entry in `src/pages/v2/MonitorFields.vue`.
+- **Frontend**: `src/` is a Vue 3 SPA built with Vite. Pages live under `src/pages/`. Scoped SCSS, no runtime template compiler.
+- **Notification providers**: `server/notification_providers/<name>.py`. Each is a small `NotificationProvider` subclass that builds its native payload from the structured primitives `build_status_message` returns. Dropping in a new provider is a one-file change plus a frontend catalog entry in `src/pages/MonitorFields.vue`.
 
 ## Development
 

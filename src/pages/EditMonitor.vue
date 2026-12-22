@@ -85,7 +85,7 @@
 
     <CommandPalette />
 
-    <ConfirmV2
+    <ConfirmDialog
         :open="!!pendingNavigation"
         tone="danger"
         title="discard unsaved changes?"
@@ -99,7 +99,7 @@
 
 <script>
 import CommandPalette from "./CommandPalette.vue";
-import ConfirmV2 from "./ConfirmV2.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import MonitorFields from "./MonitorFields.vue";
@@ -144,15 +144,15 @@ function parseHeaders(text) {
 }
 
 export default {
-    name: "EditMonitorV2",
+    name: "EditMonitor",
     components: { CommandPalette,
-        ConfirmV2,
+        ConfirmDialog,
         LoaderBars,
         MenuTrigger,
         MonitorFields },
     beforeRouteLeave(to, from, next) {
         if (this.isDirty && !this.justSaved) {
-            // Defer the navigation; ConfirmV2 will resolve it once the
+            // Defer the navigation; ConfirmDialog will resolve it once the
             // user picks discard or cancel.
             this.pendingNavigation = next;
         } else {

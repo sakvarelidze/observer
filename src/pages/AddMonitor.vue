@@ -192,7 +192,7 @@ function parseHeaders(text) {
 }
 
 export default {
-    name: "AddMonitorV2",
+    name: "AddMonitor",
     components: { CommandPalette,
         MenuTrigger,
         MonitorFields },

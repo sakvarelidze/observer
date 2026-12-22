@@ -139,7 +139,7 @@
 
 <script>
 import dayjs from "dayjs";
-import { timezoneList } from "../../../util-frontend";
+import { timezoneList } from "../../util-frontend";
 import LoaderBars from "../LoaderBars.vue";
 
 export default {

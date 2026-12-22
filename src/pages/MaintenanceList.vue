@@ -86,7 +86,7 @@
 
         <CommandPalette />
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="!!pendingDelete"
             tone="danger"
             title="delete maintenance"
@@ -97,14 +97,14 @@
             @confirm="confirmedDelete"
         >
             Permanently delete <strong>{{ pendingDelete?.title || `maintenance #${pendingDelete?.id}` }}</strong>? Monitor associations are removed too. Already-fired alerts during this window stay where they are.
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import dayjs from "dayjs";
 import CommandPalette from "./CommandPalette.vue";
-import ConfirmV2 from "./ConfirmV2.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 
@@ -118,9 +118,9 @@ const STRATEGY_LABEL = {
 };
 
 export default {
-    name: "MaintenanceListV2",
+    name: "MaintenanceList",
     components: { CommandPalette,
-        ConfirmV2,
+        ConfirmDialog,
         LoaderBars,
         MenuTrigger },
     data() {

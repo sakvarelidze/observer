@@ -160,7 +160,7 @@
             </div>
         </div>
 
-        <ConfirmV2
+        <ConfirmDialog
             :open="!!pendingDelete"
             tone="danger"
             title="revoke API key"
@@ -171,19 +171,19 @@
             @confirm="confirmedDelete"
         >
             Revoke <strong>{{ pendingDelete?.name }}</strong>? Any service or script using this key will start getting 401s immediately.
-        </ConfirmV2>
+        </ConfirmDialog>
     </div>
 </template>
 
 <script>
 import dayjs from "dayjs";
 import LoaderBars from "../LoaderBars.vue";
-import ConfirmV2 from "../ConfirmV2.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
 
 export default {
     name: "SettingsApiKeys",
     components: { LoaderBars,
-        ConfirmV2 },
+        ConfirmDialog },
     data() {
         return {
             keys: [],
