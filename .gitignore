@@ -33,3 +33,6 @@ __pycache__/
 scripts/seed_demo_monitors.py
 scripts/delete_demo_monitors.py
 scripts/update_demo_monitor_interval.py
+
+# Design critique snapshots (local tool output)
+.impeccable/
