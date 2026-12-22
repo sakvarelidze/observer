@@ -746,7 +746,7 @@ export default {
     gap: 8px;
 
     &.mono {
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+        font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
     }
 }
@@ -812,6 +812,7 @@ export default {
 
     &::placeholder { color: var(--text-faint); }
     &:hover { border-color: var(--border-strong); }
+
     &:focus {
         outline: none;
         background: var(--bg-hover);
@@ -820,7 +821,7 @@ export default {
     }
 
     &.mono {
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+        font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
     }
 
@@ -948,7 +949,7 @@ export default {
             background: var(--bg-soft);
             border: 1px solid var(--border);
             border-radius: 6px;
-            font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+            font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
                 Monaco, Consolas, monospace;
             font-size: 11px;
             word-break: break-all;
@@ -993,7 +994,10 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 
     &.ghost { background: transparent; }
 

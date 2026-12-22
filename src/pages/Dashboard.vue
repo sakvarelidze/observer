@@ -391,11 +391,30 @@ export default {
         color: var(--text);
     }
 
-    &.tone-up { --tone: hsl(142 71% 45%); --tone-glow: hsl(142 71% 45% / 0.55); }
-    &.tone-down { --tone: hsl(0 84% 60%); --tone-glow: hsl(0 84% 60% / 0.55); }
-    &.tone-pending { --tone: hsl(38 92% 50%); --tone-glow: hsl(38 92% 50% / 0.55); }
-    &.tone-maintenance { --tone: hsl(217 91% 60%); --tone-glow: hsl(217 91% 60% / 0.55); }
-    &.tone-paused { --tone: var(--text-faint); --tone-glow: hsl(0 0% 50% / 0); }
+    &.tone-up {
+        --tone: hsl(142 71% 45%);
+        --tone-glow: hsl(142 71% 45% / 0.55);
+    }
+
+    &.tone-down {
+        --tone: hsl(0 84% 60%);
+        --tone-glow: hsl(0 84% 60% / 0.55);
+    }
+
+    &.tone-pending {
+        --tone: hsl(38 92% 50%);
+        --tone-glow: hsl(38 92% 50% / 0.55);
+    }
+
+    &.tone-maintenance {
+        --tone: hsl(217 91% 60%);
+        --tone-glow: hsl(217 91% 60% / 0.55);
+    }
+
+    &.tone-paused {
+        --tone: var(--text-faint);
+        --tone-glow: hsl(0 0% 50% / 0);
+    }
 
     .counter-dot {
         width: 7px;
@@ -490,7 +509,7 @@ export default {
         span {
             display: block;
             height: 2px;
-            background: currentColor;
+            background: currentcolor;
             border-radius: 1px;
         }
 
@@ -500,6 +519,7 @@ export default {
 
         &.comfortable {
             gap: 3px;
+
             span {
                 height: 3px;
                 opacity: 0.7;

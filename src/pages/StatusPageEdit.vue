@@ -257,7 +257,7 @@ const STATUS_KEY_BY_NUM = {
 
 let groupKeyCounter = 0;
 /**
- *
+ * @returns {string} A key unique within this page session, for v-for on groups
  */
 function nextGroupKey() {
     groupKeyCounter += 1;
@@ -718,6 +718,7 @@ export default {
 
     &::placeholder { color: var(--text-faint); }
     &:hover { border-color: var(--border-strong); }
+
     &:focus {
         outline: none;
         background: var(--bg-hover);
@@ -726,7 +727,7 @@ export default {
     }
 
     &.mono {
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+        font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
         font-size: 13px;
     }
@@ -749,7 +750,7 @@ export default {
 
     .slug-prefix {
         padding: 10px 0 10px 12px;
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+        font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
         font-size: 13px;
         color: var(--text-faint);
@@ -760,7 +761,7 @@ export default {
         border: none;
         padding-left: 0;
         flex: 1;
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+        font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
         font-size: 13px;
 
@@ -839,7 +840,10 @@ export default {
         border-color: var(--border-strong);
     }
 
-    &:disabled { opacity: 0.4; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
 
     &.danger:hover:not(:disabled) {
         background: hsl(0 84% 60% / 0.12);
@@ -950,7 +954,10 @@ export default {
     gap: 6px;
     transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 140ms ease;
 
-    &.small { padding: 6px 12px; font-size: 11px; }
+    &.small {
+        padding: 6px 12px;
+        font-size: 11px;
+    }
 
     &:hover:not(:disabled) {
         background: var(--bg-hover);
@@ -958,7 +965,10 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 
     &.ghost { background: transparent; }
 

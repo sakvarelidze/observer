@@ -1,16 +1,51 @@
 {
     "extends": "stylelint-config-standard",
     "customSyntax": "postcss-html",
+    "overrides": [
+        {
+            "files": [
+                "**/*.scss"
+            ],
+            "customSyntax": "postcss-scss"
+        }
+    ],
     "rules": {
         "indentation": 4,
         "no-descending-specificity": null,
         "selector-list-comma-newline-after": null,
         "declaration-empty-line-before": null,
         "alpha-value-notation": "number",
-        "color-function-notation": "legacy",
+        "color-function-notation": "modern",
+        "hue-degree-notation": "number",
+        "function-no-unknown": [
+            true,
+            {
+                "ignoreFunctions": [
+                    "theme-text"
+                ]
+            }
+        ],
+        "selector-pseudo-class-no-unknown": [
+            true,
+            {
+                "ignorePseudoClasses": [
+                    "deep"
+                ]
+            }
+        ],
         "shorthand-property-no-redundant-values": null,
         "color-hex-length": null,
         "declaration-block-no-redundant-longhand-properties": null,
-        "at-rule-no-unknown": null
+        "at-rule-no-unknown": null,
+        "property-no-vendor-prefix": [
+            true,
+            {
+                "ignoreProperties": [
+                    "backdrop-filter",
+                    "mask-image"
+                ]
+            }
+        ],
+        "media-feature-range-notation": "prefix"
     }
 }

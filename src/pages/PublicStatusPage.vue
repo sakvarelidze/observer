@@ -207,7 +207,6 @@ export default {
             }
             let down = 0;
             let pending = 0;
-            let maintenance = 0;
             let known = 0;
             for (const m of monitors) {
                 const last = this.lastBeatOf(m.id);
@@ -219,8 +218,6 @@ export default {
                     down += 1;
                 } else if (last.status === 2) {
                     pending += 1;
-                } else if (last.status === 3) {
-                    maintenance += 1;
                 }
             }
             if (this.activeMaintenances.length > 0 && down === 0) {
@@ -480,7 +477,10 @@ export default {
     gap: 14px;
     color: var(--text-muted);
 
-    p { margin: 0; font-size: 14px; }
+    p {
+        margin: 0;
+        font-size: 14px;
+    }
 }
 
 .public-hero {
@@ -532,14 +532,17 @@ export default {
         border-color: hsl(142 71% 45% / 0.4);
         background: hsl(142 71% 45% / 0.05);
     }
+
     .public-shell.status-degraded & {
         border-color: hsl(38 92% 50% / 0.4);
         background: hsl(38 92% 50% / 0.05);
     }
+
     .public-shell.status-outage & {
         border-color: hsl(0 84% 60% / 0.45);
         background: hsl(0 84% 60% / 0.06);
     }
+
     .public-shell.status-maintenance & {
         border-color: hsl(217 91% 60% / 0.45);
         background: hsl(217 91% 60% / 0.06);
@@ -556,10 +559,26 @@ export default {
     background: var(--text-faint);
     transform: translateY(-50%);
 
-    &.operational { background: hsl(142 71% 45%); box-shadow: 0 0 0 8px hsl(142 71% 45% / 0.18); }
-    &.degraded { background: hsl(38 92% 55%); box-shadow: 0 0 0 8px hsl(38 92% 50% / 0.18); }
-    &.outage { background: hsl(0 84% 60%); box-shadow: 0 0 0 8px hsl(0 84% 60% / 0.2); animation: pulse-outage 1.6s ease-in-out infinite; }
-    &.maintenance { background: hsl(217 91% 60%); box-shadow: 0 0 0 8px hsl(217 91% 60% / 0.18); }
+    &.operational {
+        background: hsl(142 71% 45%);
+        box-shadow: 0 0 0 8px hsl(142 71% 45% / 0.18);
+    }
+
+    &.degraded {
+        background: hsl(38 92% 55%);
+        box-shadow: 0 0 0 8px hsl(38 92% 50% / 0.18);
+    }
+
+    &.outage {
+        background: hsl(0 84% 60%);
+        box-shadow: 0 0 0 8px hsl(0 84% 60% / 0.2);
+        animation: pulse-outage 1.6s ease-in-out infinite;
+    }
+
+    &.maintenance {
+        background: hsl(217 91% 60%);
+        box-shadow: 0 0 0 8px hsl(217 91% 60% / 0.18);
+    }
     &.unknown { background: var(--text-faint); }
 }
 
@@ -602,9 +621,20 @@ export default {
     align-items: flex-start;
 
     &.banner-incident {
-        &.tone-info { border-left-color: hsl(217 91% 60%); background: hsl(217 91% 60% / 0.05); }
-        &.tone-warn { border-left-color: hsl(38 92% 55%); background: hsl(38 92% 50% / 0.05); }
-        &.tone-danger { border-left-color: hsl(0 84% 60%); background: hsl(0 84% 60% / 0.06); }
+        &.tone-info {
+            border-left-color: hsl(217 91% 60%);
+            background: hsl(217 91% 60% / 0.05);
+        }
+
+        &.tone-warn {
+            border-left-color: hsl(38 92% 55%);
+            background: hsl(38 92% 50% / 0.05);
+        }
+
+        &.tone-danger {
+            border-left-color: hsl(0 84% 60%);
+            background: hsl(0 84% 60% / 0.06);
+        }
     }
 
     &.banner-maint {

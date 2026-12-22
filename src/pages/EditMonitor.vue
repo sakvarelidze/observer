@@ -103,7 +103,7 @@ import ConfirmDialog from "./ConfirmDialog.vue";
 import LoaderBars from "./LoaderBars.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import MonitorFields from "./MonitorFields.vue";
-import { EXTRA_TYPES, typeFieldsValid, typeFormFields, typePayload } from "./monitor-type-fields.js";
+import { parseHeaders, EXTRA_TYPES, typeFieldsValid, typeFormFields, typePayload } from "./monitor-type-fields.js";
 
 const SUPPORTED_TYPES = new Set([ "http", "port", "ping", "push", ...EXTRA_TYPES ]);
 const STATUS_WORD = {
@@ -112,36 +112,6 @@ const STATUS_WORD = {
     2: "pending",
     3: "maintenance",
 };
-
-// Same parsing rule as MonitorFields uses on input, we re-parse on
-// save because the form holds the raw textarea string, not the parsed
-// dict the backend expects.
-/**
- * @param text
- */
-function parseHeaders(text) {
-    const txt = (text || "").trim();
-    if (!txt) {
-        return null;
-    }
-    const out = {};
-    for (const line of txt.split(/\r?\n/)) {
-        const t = line.trim();
-        if (!t || t.startsWith("#")) {
-            continue;
-        }
-        const idx = t.indexOf(":");
-        if (idx <= 0) {
-            continue;
-        }
-        const key = t.slice(0, idx).trim();
-        const value = t.slice(idx + 1).trim();
-        if (key) {
-            out[key] = value;
-        }
-    }
-    return out;
-}
 
 export default {
     name: "EditMonitor",
@@ -490,7 +460,8 @@ export default {
 };
 
 /**
- * @param raw
+ * @param {string|object} raw JSON text, or an already-parsed value
+ * @returns {any} Parsed value, or null when the text is not valid JSON
  */
 function safeParseJson(raw) {
     try {
@@ -651,6 +622,7 @@ function safeParseJson(raw) {
             font-weight: 600;
             letter-spacing: -0.01em;
         }
+
         p {
             margin: 0 0 16px;
             color: var(--text-muted);

@@ -403,7 +403,7 @@ export default {
     text-transform: lowercase;
 
     &.mono {
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+        font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
     }
 }
@@ -491,6 +491,7 @@ export default {
 
     &::placeholder { color: var(--text-faint); }
     &:hover { border-color: var(--border-strong); }
+
     &:focus {
         outline: none;
         background: var(--bg-hover);
@@ -563,7 +564,10 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 
     &.ghost { background: transparent; }
 

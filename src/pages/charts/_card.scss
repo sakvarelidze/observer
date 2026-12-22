@@ -78,6 +78,7 @@
     transition: background 120ms ease, color 120ms ease;
 
     &:hover { color: var(--text); }
+
     &.active {
         background: hsl(142 71% 45% / 0.16);
         color: theme-text(142, 71%, 70%);

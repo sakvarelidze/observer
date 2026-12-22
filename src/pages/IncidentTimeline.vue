@@ -17,7 +17,9 @@
                     role="tab"
                     :aria-selected="period === p"
                     @click="setPeriod(p)"
-                >{{ p }}</button>
+                >
+                    {{ p }}
+                </button>
             </div>
         </header>
 
@@ -107,7 +109,9 @@ export default {
     watch: {
         monitorId: {
             immediate: true,
-            handler() { this.fetch(); },
+            handler() {
+                this.fetch();
+            },
         },
     },
     mounted() {
@@ -295,6 +299,7 @@ export default {
     transition: background 120ms ease, color 120ms ease;
 
     &:hover { color: var(--text); }
+
     &.active {
         background: hsl(0 84% 60% / 0.15);
         color: theme-text(0, 84%, 78%);

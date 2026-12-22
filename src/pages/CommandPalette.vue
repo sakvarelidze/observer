@@ -470,6 +470,7 @@ export default {
     align-items: flex-start;
     justify-content: center;
     padding: 12vh 24px 24px;
+
     @include v2-surface-tokens;
 }
 
@@ -553,6 +554,7 @@ export default {
     &::-webkit-scrollbar {
         width: 6px;
     }
+
     &::-webkit-scrollbar-thumb {
         background: var(--border-strong);
         border-radius: 3px;
@@ -722,7 +724,7 @@ export default {
     background: var(--bg-soft);
     color: var(--text-muted);
     font-size: 11px;
-    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+    font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
         Monaco, Consolas, monospace;
     text-transform: none;
     letter-spacing: 0;

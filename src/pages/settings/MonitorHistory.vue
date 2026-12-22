@@ -230,6 +230,7 @@ export default {
     transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 
     &:hover { border-color: var(--border-strong); }
+
     &:focus {
         outline: none;
         background: var(--bg-hover);
@@ -302,7 +303,10 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 
     &.primary {
         background: hsl(142 71% 45% / 0.18);

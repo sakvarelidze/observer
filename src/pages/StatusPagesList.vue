@@ -373,7 +373,7 @@ export default {
 }
 
 .page-slug {
-    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+    font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
         Monaco, Consolas, monospace;
     font-size: 11.5px;
     color: var(--text-faint);
@@ -476,7 +476,10 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 
     &.primary {
         background: hsl(142 71% 45% / 0.18);

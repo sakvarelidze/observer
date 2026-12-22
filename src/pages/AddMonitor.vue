@@ -103,7 +103,7 @@
 import CommandPalette from "./CommandPalette.vue";
 import MenuTrigger from "./MenuTrigger.vue";
 import MonitorFields from "./MonitorFields.vue";
-import { typeFieldsValid, typeFormFields, typePayload } from "./monitor-type-fields.js";
+import { parseHeaders, typeFieldsValid, typeFormFields, typePayload } from "./monitor-type-fields.js";
 
 const TYPE_DEFS = [
     {
@@ -163,33 +163,6 @@ const TYPE_DEFS = [
         namePlaceholder: "office wifi",
     },
 ];
-
-/**
- * @param text
- */
-function parseHeaders(text) {
-    const txt = (text || "").trim();
-    if (!txt) {
-        return null;
-    }
-    const out = {};
-    for (const line of txt.split(/\r?\n/)) {
-        const t = line.trim();
-        if (!t || t.startsWith("#")) {
-            continue;
-        }
-        const idx = t.indexOf(":");
-        if (idx <= 0) {
-            continue;
-        }
-        const key = t.slice(0, idx).trim();
-        const value = t.slice(idx + 1).trim();
-        if (key) {
-            out[key] = value;
-        }
-    }
-    return out;
-}
 
 export default {
     name: "AddMonitor",
@@ -580,7 +553,7 @@ export default {
         width: 18px;
         height: 18px;
         border-radius: 50%;
-        border: 1px solid currentColor;
+        border: 1px solid currentcolor;
         font-size: 11px;
         line-height: 1;
         font-variant-numeric: tabular-nums;

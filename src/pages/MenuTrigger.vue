@@ -67,7 +67,7 @@ export default {
     background: var(--bg);
     color: var(--text-muted);
     font-size: 11px;
-    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+    font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
         Monaco, Consolas, monospace;
     line-height: 1;
     letter-spacing: 0.04em;

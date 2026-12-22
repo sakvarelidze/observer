@@ -487,7 +487,7 @@ export default {
 
     .reveal-key {
         flex: 1;
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+        font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
         font-size: 13px;
         background: var(--bg);
@@ -509,7 +509,7 @@ export default {
     line-height: 1.5;
 
     code {
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+        font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
         font-size: 11px;
         padding: 1px 5px;
@@ -574,6 +574,7 @@ export default {
 
     &::placeholder { color: var(--text-faint); }
     &:hover { border-color: var(--border-strong); }
+
     &:focus {
         outline: none;
         background: var(--bg-hover);
@@ -816,7 +817,10 @@ export default {
         color: var(--text);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 
     &.ghost { background: transparent; }
 

@@ -177,6 +177,7 @@ export default {
     transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 
     &:hover { border-color: var(--border-strong); }
+
     &:focus {
         outline: none;
         background: var(--bg-hover);

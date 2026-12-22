@@ -211,6 +211,7 @@ export default {
 }
 
 .field { @include v2-auth-field; }
+
 .field-help {
     font-size: 11px;
     color: var(--text-faint);
@@ -222,7 +223,7 @@ export default {
     @include v2-auth-input;
 
     &.mono {
-        font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+        font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
             Monaco, Consolas, monospace;
         font-size: 18px;
         letter-spacing: 0.4em;
@@ -248,7 +249,10 @@ export default {
 
 .checkbox { @include v2-auth-checkbox; }
 
-.form-error { @include v2-auth-error; margin: 0; }
+.form-error {
+    @include v2-auth-error;
+    margin: 0;
+}
 
 .btn-primary { @include v2-auth-button; }
 
@@ -270,6 +274,9 @@ export default {
         background: var(--bg-hover);
     }
 
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 }
 </style>

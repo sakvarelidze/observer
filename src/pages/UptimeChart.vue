@@ -22,7 +22,9 @@
                     role="tab"
                     :aria-selected="days === p.days"
                     @click="setDays(p.days)"
-                >{{ p.label }}</button>
+                >
+                    {{ p.label }}
+                </button>
             </div>
         </header>
 
@@ -49,6 +51,10 @@ const COLOR_DEGRADED = "hsl(38 92% 50%)";
 const COLOR_DOWN = "hsl(0 84% 60%)";
 const COLOR_UNKNOWN = "hsl(0 0% 26%)";
 
+/**
+ * @param {number|null} pct Uptime percentage, or null when there is no data
+ * @returns {string} Bar colour
+ */
 function colorFor(pct) {
     if (pct == null) {
         return COLOR_UNKNOWN;
@@ -175,7 +181,9 @@ export default {
     watch: {
         monitorId: {
             immediate: true,
-            handler() { this.fetch(); },
+            handler() {
+                this.fetch();
+            },
         },
     },
     mounted() {

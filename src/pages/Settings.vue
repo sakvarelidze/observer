@@ -274,7 +274,7 @@ export default {
         align-items: center;
         justify-content: center;
         font-size: 13px;
-        color: currentColor;
+        color: currentcolor;
     }
 
     .nav-item-label {

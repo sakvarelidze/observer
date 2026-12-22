@@ -274,7 +274,7 @@ export default {
 }
 
 .version-value {
-    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+    font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo,
         Monaco, Consolas, monospace;
     font-size: 13px;
     color: var(--text);

@@ -254,6 +254,7 @@ export default {
 @use "./_auth" as *;
 
 .v2-setup-db { @include v2-auth-shell; }
+
 .v2-auth-card {
     @include v2-auth-card;
 
@@ -356,6 +357,7 @@ fieldset.field {
         border-color: hsl(142 71% 45% / 0.45);
         color: theme-text(142, 71%, 75%);
     }
+
     &.bad {
         background: hsl(0 84% 60% / 0.1);
         border-color: hsl(0 84% 60% / 0.45);
@@ -376,7 +378,11 @@ fieldset.field {
     margin-top: 4px;
 }
 
-.btn-primary { @include v2-auth-button; flex: 1; }
+.btn-primary {
+    @include v2-auth-button;
+    flex: 1;
+}
+
 .btn-secondary {
     appearance: none;
     background: transparent;
@@ -396,7 +402,11 @@ fieldset.field {
         border-color: var(--border-strong);
         background: var(--bg-soft);
     }
-    &:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
 }
 
 .loading-state {

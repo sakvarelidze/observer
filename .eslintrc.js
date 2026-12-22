@@ -10,6 +10,10 @@ module.exports = {
         es2020: true,
         node: true,
     },
+    globals: {
+        // Injected by Vite's `define` (config/vite.config.mjs).
+        FRONTEND_VERSION: "readonly",
+    },
     extends: [
         "eslint:recommended",
         "plugin:vue/vue3-recommended",

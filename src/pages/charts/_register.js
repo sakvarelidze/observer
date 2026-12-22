@@ -18,6 +18,10 @@ import "chartjs-adapter-date-fns";
 
 let registered = false;
 
+/**
+ * Register the Chart.js pieces the charts use, once per page load.
+ * @returns {void}
+ */
 export function ensureChartsRegistered() {
     if (registered) {
         return;
