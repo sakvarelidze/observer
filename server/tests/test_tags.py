@@ -75,7 +75,7 @@ def test_monitor_tag_endpoints(client):
     assert any(t["tag_id"] == tag_id for t in data["tags"])
 
     # remove tag
-    res = client.delete(f"/api/monitor-tags", params={"tag_id": tag_id, "monitor_id": 1, "value": ""})
+    res = client.delete("/api/monitor-tags", params={"tag_id": tag_id, "monitor_id": 1, "value": ""})
     assert res.status_code == 200
 
     res = client.get("/api/monitor/1")

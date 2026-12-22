@@ -2,9 +2,7 @@ import os
 import sys
 import shutil
 import asyncio
-import asyncio
 import datetime
-import os
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import pytest

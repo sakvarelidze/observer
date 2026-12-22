@@ -1,0 +1,3 @@
+-r requirements.txt
+# Development only: Python lint (npm run lint:py).
+ruff>=0.14,<1
