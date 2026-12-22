@@ -128,6 +128,21 @@ export default {
             ];
         },
     },
+    watch: {
+        "$route.path"() {
+            this.$nextTick(this.revealActiveTab);
+        },
+    },
+    mounted() {
+        this.revealActiveTab();
+    },
+    methods: {
+        // On narrow screens the nav is a scrolling row; keep the current tab visible.
+        revealActiveTab() {
+            this.$el.querySelector?.(".nav-item.active")?.scrollIntoView({ block: "nearest",
+                inline: "nearest" });
+        },
+    },
 };
 </script>
 
@@ -317,8 +332,28 @@ export default {
         gap: 20px;
     }
 
+    // One scrolling row of tabs, so the page itself starts on the first screen.
     .settings-nav {
         position: static;
+        flex-direction: row;
+        gap: 2px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin: 0 -16px;
+        padding: 0 16px;
+    }
+
+    .nav-group-label {
+        display: none;
+    }
+
+    .nav-group {
+        flex-direction: row;
+        margin: 0;
+    }
+
+    .nav-item {
+        white-space: nowrap;
     }
 }
 </style>

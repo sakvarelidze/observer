@@ -577,14 +577,17 @@ export default {
     }
 
     .v2-topbar {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 12px;
-        padding: 12px 0;
+        // Only the vertical padding: the sticky mixin's side padding keeps content off the edges.
+        padding-top: 12px;
+        padding-bottom: 12px;
     }
 
     .controls .search {
         flex: 1;
         width: auto;
+        min-width: 0;
     }
 }
 </style>
