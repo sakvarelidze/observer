@@ -88,6 +88,19 @@ export default {
             this.api.defaults.headers.common["Authorization"] = `Bearer ${this.token}`;
             return res.data;
         },
+        async loginWithPasskey() {
+            const { data: start } = await this.api.post("/passkeys/login/options");
+            const credential = await navigator.credentials.get({
+                publicKey: window.PublicKeyCredential.parseRequestOptionsFromJSON(start.options),
+            });
+            const { data } = await this.api.post("/passkeys/login", {
+                challengeId: start.challengeId,
+                credential: credential.toJSON(),
+            });
+            this.token = data.token;
+            this.username = data.username;
+            this.api.defaults.headers.common["Authorization"] = `Bearer ${this.token}`;
+        },
         logout() {
             this.token = null;
             this.username = null;

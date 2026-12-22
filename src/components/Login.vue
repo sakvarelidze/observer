@@ -80,6 +80,16 @@
                 >
                     use a different account
                 </button>
+                <button
+                    v-else-if="passkeysSupported"
+                    type="button"
+                    class="btn-ghost"
+                    :disabled="processing"
+                    @click="passkeyLogin"
+                >
+                    <font-awesome-icon icon="key" />
+                    sign in with a passkey
+                </button>
             </form>
         </div>
     </div>
@@ -95,6 +105,7 @@ export default {
             token: "",
             res: null,
             tokenRequired: false,
+            passkeysSupported: typeof window.PublicKeyCredential?.parseRequestOptionsFromJSON === "function",
         };
     },
 
@@ -124,6 +135,26 @@ export default {
             this.password = "";
             this.res = null;
         },
+        goNext() {
+            const next = this.$route.query?.next;
+            this.$router.push(typeof next === "string" && next.startsWith("/") ? next : "/dashboard");
+        },
+        async passkeyLogin() {
+            this.processing = true;
+            this.res = null;
+            try {
+                await this.$root.loginWithPasskey();
+                this.goNext();
+            } catch (e) {
+                // NotAllowedError: the user closed the browser's passkey prompt.
+                if (e?.name !== "NotAllowedError") {
+                    this.res = { ok: false,
+                        msg: e?.response ? "that passkey was not accepted" : "the passkey sign-in failed" };
+                }
+            } finally {
+                this.processing = false;
+            }
+        },
         async submit() {
             this.processing = true;
 
@@ -131,8 +162,7 @@ export default {
                 const token = this.tokenRequired ? this.token : undefined;
                 await this.$root.login(this.username, this.password, token);
                 this.res = null;
-                const next = this.$route.query?.next;
-                this.$router.push(typeof next === "string" && next.startsWith("/") ? next : "/dashboard");
+                this.goNext();
             } catch (e) {
                 const detail = e?.response?.data?.detail;
 

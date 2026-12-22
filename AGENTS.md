@@ -43,7 +43,7 @@ The user has the keyboard. The user pulls the trigger.
 
 A self-hosted uptime monitor, forked from Uptime Kuma and rewritten as:
 
-- **Backend**: Python 3.9+, FastAPI, async SQLAlchemy 2.0. Lives in `server/`.
+- **Backend**: Python 3.10+, FastAPI, async SQLAlchemy 2.0. Lives in `server/`.
 - **Frontend**: Vue 3 SPA, Vite, scoped SCSS. Lives in `src/`. Pages live under `src/pages/`.
 - **Storage**: SQLite by default; Postgres and MySQL/MariaDB supported via `DATABASE_URL`.
 - **Live data**: REST polling. **No WebSockets, no long-poll, no service worker.** If you find yourself reaching for socket.io, stop.

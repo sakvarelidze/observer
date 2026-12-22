@@ -2,7 +2,7 @@
     <div class="settings-page">
         <header class="page-head">
             <h2 class="page-title">Security &amp; 2FA</h2>
-            <p class="page-sub">change your password, manage two-factor authentication.</p>
+            <p class="page-sub">change your password, manage two-factor authentication and passkeys.</p>
         </header>
 
         <!-- Account -->
@@ -202,6 +202,106 @@
             </div>
         </section>
 
+        <!-- Passkeys -->
+        <section class="block">
+            <h3 class="block-title">passkeys</h3>
+            <div class="block-body twofa-body">
+                <div class="block-row">
+                    <div class="row-text">
+                        <span class="row-label">sign in with your device</span>
+                        <span class="row-value">a fingerprint, face or device PIN instead of your password and 2FA code.</span>
+                    </div>
+                    <button
+                        v-if="passkeysSupported && !passkeyFlow.open"
+                        type="button"
+                        class="action primary"
+                        @click="startPasskey"
+                    >
+                        <font-awesome-icon icon="key" />
+                        <span>add passkey</span>
+                    </button>
+                </div>
+                <p v-if="!passkeysSupported" class="row-label">this browser can't create passkeys.</p>
+
+                <ul v-if="passkeys.length" class="passkey-list">
+                    <li v-for="p in passkeys" :key="p.id" class="passkey-row">
+                        <div class="row-text">
+                            <span class="row-value">{{ p.name }}</span>
+                            <span class="row-label">
+                                added {{ formatDate(p.createdAt) }} · {{ p.lastUsedAt ? `last used ${formatDate(p.lastUsedAt)}` : "never used" }}
+                            </span>
+                        </div>
+                        <button type="button" class="action danger-outline" @click="passkeyToDelete = p">
+                            <font-awesome-icon icon="trash" />
+                            <span>remove</span>
+                        </button>
+                    </li>
+                </ul>
+
+                <transition name="inline-form">
+                    <div v-if="passkeyFlow.open" class="enable-flow">
+                        <header class="flow-head">
+                            <span class="flow-title">confirm your password, then follow your browser's prompt</span>
+                        </header>
+                        <div class="field-row">
+                            <label class="field flex-1">
+                                <span class="field-label">current password <span class="req">*</span></span>
+                                <input
+                                    ref="passkeyPasswordInput"
+                                    v-model="passkeyFlow.password"
+                                    type="password"
+                                    class="input"
+                                    autocomplete="current-password"
+                                    required
+                                    @keydown.enter.prevent="addPasskey"
+                                >
+                            </label>
+                            <label class="field flex-1">
+                                <span class="field-label">name <span class="req">*</span></span>
+                                <input
+                                    v-model="passkeyFlow.name"
+                                    type="text"
+                                    class="input"
+                                    maxlength="255"
+                                    placeholder="work laptop"
+                                    required
+                                    @keydown.enter.prevent="addPasskey"
+                                >
+                            </label>
+                        </div>
+                        <div class="flow-foot">
+                            <span v-if="passkeyFlow.error" class="form-error">{{ passkeyFlow.error }}</span>
+                            <button type="button" class="action ghost" :disabled="passkeyFlow.saving" @click="cancelPasskey">
+                                cancel
+                            </button>
+                            <button
+                                type="button"
+                                class="action primary"
+                                :disabled="!passkeyFlow.password || !passkeyFlow.name.trim() || passkeyFlow.saving"
+                                @click="addPasskey"
+                            >
+                                <span v-if="!passkeyFlow.saving">create passkey</span>
+                                <span v-else>waiting for your device…</span>
+                            </button>
+                        </div>
+                    </div>
+                </transition>
+            </div>
+        </section>
+
+        <ConfirmDialog
+            :open="!!passkeyToDelete"
+            tone="danger"
+            title="remove passkey"
+            confirm-label="remove"
+            busy-label="removing…"
+            :busy="passkeyDeleting"
+            @cancel="passkeyToDelete = null"
+            @confirm="deletePasskey"
+        >
+            <span>You won't be able to sign in with "{{ passkeyToDelete?.name }}" anymore. Also delete it from the device or password manager that stores it.</span>
+        </ConfirmDialog>
+
         <ConfirmDialog
             :open="!!disableConfirm"
             tone="danger"
@@ -259,6 +359,12 @@ export default {
 
             // Disable 2FA confirmation
             disableConfirm: null,
+
+            passkeysSupported: typeof window.PublicKeyCredential?.parseCreationOptionsFromJSON === "function",
+            passkeys: [],
+            passkeyFlow: this.emptyPasskeyFlow(),
+            passkeyToDelete: null,
+            passkeyDeleting: false,
         };
     },
     computed: {
@@ -281,6 +387,7 @@ export default {
     },
     mounted() {
         this.fetchTwofaStatus();
+        this.fetchPasskeys();
     },
     beforeUnmount() {
         clearTimeout(this.pwSavedTimer);
@@ -296,6 +403,85 @@ export default {
                 saving: false,
                 error: null,
             };
+        },
+        emptyPasskeyFlow() {
+            return { open: false,
+                password: "",
+                name: "",
+                saving: false,
+                error: null };
+        },
+        formatDate(iso) {
+            return new Date(iso).toLocaleDateString(undefined, { year: "numeric",
+                month: "short",
+                day: "numeric" });
+        },
+        async fetchPasskeys() {
+            try {
+                const { data } = await this.$root.api.get("/passkeys");
+                this.passkeys = data;
+            } catch (e) {
+                console.warn("could not fetch passkeys", e);
+            }
+        },
+        startPasskey() {
+            this.passkeyFlow = this.emptyPasskeyFlow();
+            this.passkeyFlow.open = true;
+            this.$nextTick(() => this.$refs.passkeyPasswordInput?.focus());
+        },
+        cancelPasskey() {
+            this.passkeyFlow = this.emptyPasskeyFlow();
+        },
+        async addPasskey() {
+            const flow = this.passkeyFlow;
+            if (!flow.password || !flow.name.trim() || flow.saving) {
+                return;
+            }
+            flow.saving = true;
+            flow.error = null;
+            try {
+                const { data: start } = await this.$root.api.post("/passkeys/register/options", {
+                    currentPassword: flow.password,
+                });
+                const credential = await navigator.credentials.create({
+                    publicKey: window.PublicKeyCredential.parseCreationOptionsFromJSON(start.options),
+                });
+                await this.$root.api.post("/passkeys/register", {
+                    challengeId: start.challengeId,
+                    credential: credential.toJSON(),
+                    name: flow.name.trim(),
+                });
+                this.cancelPasskey();
+                await this.fetchPasskeys();
+            } catch (e) {
+                const detail = e?.response?.data?.detail;
+                if (detail === "invalidCurrentPassword") {
+                    flow.error = "current password is incorrect";
+                } else if (e?.name === "InvalidStateError") {
+                    flow.error = "this device already has a passkey for this account";
+                } else if (e?.name === "NotAllowedError") {
+                    flow.error = "the passkey prompt was closed or timed out";
+                } else {
+                    flow.error = detail || e?.message || "could not create the passkey";
+                }
+            } finally {
+                flow.saving = false;
+            }
+        },
+        async deletePasskey() {
+            if (!this.passkeyToDelete || this.passkeyDeleting) {
+                return;
+            }
+            this.passkeyDeleting = true;
+            try {
+                await this.$root.api.delete(`/passkeys/${this.passkeyToDelete.id}`);
+                this.passkeyToDelete = null;
+                await this.fetchPasskeys();
+            } catch (e) {
+                console.warn("could not remove passkey", e);
+            } finally {
+                this.passkeyDeleting = false;
+            }
         },
         async onLogout() {
             if (typeof this.$root.logout === "function") {
@@ -506,6 +692,25 @@ export default {
 
 .block-body {
     padding: 18px;
+}
+
+.passkey-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.passkey-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
 }
 
 .block-row {

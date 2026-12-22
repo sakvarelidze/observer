@@ -14,7 +14,7 @@ from typing import Callable
 # make the repository root importable when running this file directly
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from server.routers import api
+from server.routers import api, passkeys
 from server.db import init_db, models, database
 from server.monitor_types.http import HTTPMonitor
 from server.monitor_types import monitor_types, is_actively_probed
@@ -490,6 +490,8 @@ def create_app() -> FastAPI:
         "/api/entry-page",
         "/api/setup-database-info",
         "/api/setup-database",
+        "/api/passkeys/login/options",
+        "/api/passkeys/login",
     }
     # /setup-database/test opens a connection to an arbitrary, caller-supplied
     # host to validate credentials. That's only appropriate during first-run
@@ -643,6 +645,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(api.router)
+    app.include_router(passkeys.router)
 
     async def repair_notification_configs():
         async with database.async_session_maker() as session:
