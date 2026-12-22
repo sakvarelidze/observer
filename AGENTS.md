@@ -75,7 +75,7 @@ src/                     Vue 3 frontend
 ```bash
 npm run dev              # Frontend (Vite, :3000) + backend (FastAPI, :3001) together
 npm run build            # Production frontend build into dist/
-npm run lint             # ESLint + Stylelint, must pass before commit
+npm run lint             # ESLint + Stylelint + ruff, must pass before commit (venv active)
 npm run lint-fix:js      # Auto-fix JS/Vue
 npm run test-e2e         # Playwright end-to-end
 

@@ -34,6 +34,8 @@ def _build_embed(fmt: Dict) -> Dict[str, Any]:
         fields.append({"name": "Type", "value": fmt["type_label"], "inline": True})
     if fmt["response_ms"] is not None:
         fields.append({"name": "Response", "value": f"{fmt['response_ms']}ms", "inline": True})
+    if fmt.get("threshold_ms") is not None:
+        fields.append({"name": "Threshold", "value": f"{fmt['threshold_ms']}ms", "inline": True})
     if fields:
         embed["fields"] = fields
 

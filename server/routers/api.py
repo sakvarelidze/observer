@@ -8,7 +8,7 @@ from pydantic import (
     model_validator,
     ConfigDict,
 )
-from typing import get_origin, get_args, Dict, Optional, List, Iterable, Union
+from typing import get_origin, get_args, Dict, Optional, List, Union
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, func, update, or_, case
 from sqlalchemy.exc import IntegrityError
@@ -27,7 +27,7 @@ from passlib.context import CryptContext
 from ldap3 import Server, Connection, ALL, AUTO_BIND_TLS_BEFORE_BIND, Tls
 from ldap3.core.exceptions import LDAPBindError
 from ldap3.utils.dn import escape_rdn
-from datetime import datetime as dt_datetime, timezone, timedelta
+from datetime import datetime as dt_datetime, timezone
 from cryptography.hazmat.primitives import hashes, serialization
 from urllib.parse import urlparse
 from ..db import models, database
@@ -36,6 +36,7 @@ from ..settings import DEFAULT_INTERVAL_SECONDS, MIN_INTERVAL_SECONDS
 from ..monitor_types import monitor_types, HTTPMonitor, is_actively_probed
 from ..tls import fetch_presented_chain, is_ca
 from ..cloudflared import CloudflaredManager
+from .. import clock
 
 logger = logging.getLogger(__name__)
 
@@ -203,7 +204,7 @@ def generate_token(user: models.User) -> str:
         "username": user.username,
         "user_id": user.id,
         "pwv": _password_version(user.password),
-        "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24),
+        "exp": clock.utcnow() + datetime.timedelta(hours=24),
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
@@ -220,7 +221,7 @@ def generate_ldap_token(username: str, url: str, dn_template: str) -> str:
         "username": username,
         "ldv": _ldap_config_version(url, dn_template),
         "ldap": True,
-        "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24),
+        "exp": clock.utcnow() + datetime.timedelta(hours=24),
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
@@ -354,7 +355,7 @@ async def verify_api_key(
     api_key = res.scalar_one_or_none()
     if not api_key or not api_key.active:
         raise HTTPException(status_code=403, detail="invalidAPIKey")
-    if api_key.expires and api_key.expires < datetime.datetime.utcnow():
+    if api_key.expires and api_key.expires < clock.utcnow():
         raise HTTPException(status_code=403, detail="apiKeyExpired")
     if required_role:
         allowed = {
@@ -363,7 +364,7 @@ async def verify_api_key(
         }
         if api_key.role not in allowed.get(required_role, {required_role}):
             raise HTTPException(status_code=403, detail="insufficientAPIKeyPermissions")
-    now = datetime.datetime.utcnow()
+    now = clock.utcnow()
     # At most one write a minute per key, so a busy integration doesn't turn every read into a write.
     if api_key.last_used_at is None or now - api_key.last_used_at >= datetime.timedelta(minutes=1):
         api_key.last_used_at = now
@@ -943,7 +944,7 @@ async def twofa_verify(
     valid = bool(totp.verify(req.token, valid_window=1))
 
     if valid and user.two_fa_temp_secret:
-        user.two_fa_temp_verified_at = datetime.datetime.utcnow()
+        user.two_fa_temp_verified_at = clock.utcnow()
         await session.commit()
 
     return {"ok": True, "valid": valid}
@@ -1523,7 +1524,7 @@ async def _dispatch_lifecycle_event(
     """
     from ..server import notify_monitor
 
-    now_iso = dt_datetime.utcnow().isoformat()
+    now_iso = clock.utcnow().isoformat()
     heartbeat_data = {
         "monitorID": monitor.id,
         "status": 1 if event == "resumed" else 0,
@@ -1699,7 +1700,7 @@ async def ping_stats(
         period = "24h"
     n_buckets, bucket_seconds, span_seconds = _PING_STATS_PERIODS[period]
 
-    now = datetime.datetime.utcnow()
+    now = clock.utcnow()
     cutoff = now - datetime.timedelta(seconds=span_seconds)
 
     res = await session.execute(
@@ -1723,7 +1724,7 @@ async def ping_stats(
     buckets = []
     for i in range(n_buckets):
         bucket_t = bucket_start_ts + i * bucket_seconds
-        iso = datetime.datetime.utcfromtimestamp(bucket_t).isoformat() + "Z"
+        iso = clock.utcfromtimestamp(bucket_t).isoformat() + "Z"
         pings = bucket_pings[i]
         if pings:
             buckets.append({
@@ -1786,7 +1787,7 @@ async def monitor_incidents(
         period = "30d"
     limit = max(1, min(int(limit), 500))
     span_seconds = _INCIDENTS_PERIOD_SECONDS[period]
-    cutoff = datetime.datetime.utcnow() - datetime.timedelta(seconds=span_seconds)
+    cutoff = clock.utcnow() - datetime.timedelta(seconds=span_seconds)
 
     res = await session.execute(
         select(models.Heartbeat.time, models.Heartbeat.status, models.Heartbeat.msg)
@@ -1829,7 +1830,7 @@ async def monitor_incidents(
                 open_run = None
 
     if open_run is not None:
-        now = datetime.datetime.utcnow()
+        now = clock.utcnow()
         incidents.append({
             "started_at": open_run["started"].isoformat() + "Z",
             "ended_at": None,
@@ -1869,7 +1870,7 @@ async def uptime_daily(
     rather than an implied 0% (paused / not yet created).
     """
     days = max(1, min(int(days), 365))
-    now = datetime.datetime.utcnow()
+    now = clock.utcnow()
     # Align cutoff to the start of (today - days + 1) so we get exactly
     # `days` aligned buckets ending at today.
     today_midnight = datetime.datetime(now.year, now.month, now.day)
@@ -1960,7 +1961,7 @@ async def monitor_uptime(
     the shared uptimeList. Up (1) and down (0) beats form the denominator;
     pending (2) / maintenance (3) are excluded, matching the dashboard.
     """
-    now = datetime.datetime.utcnow()
+    now = clock.utcnow()
     requested = [w.strip() for w in windows.split(",") if w.strip()]
     out: Dict[str, float] = {}
     for key in requested:
@@ -2024,7 +2025,7 @@ async def uptime_badge(
         raise HTTPException(status_code=404, detail="Not found")
 
     hours = _BADGE_PERIOD_HOURS.get(period, 24)
-    cutoff = datetime.datetime.utcnow() - datetime.timedelta(hours=hours)
+    cutoff = clock.utcnow() - datetime.timedelta(hours=hours)
 
     # Aggregate in SQL: a 90d window is hundreds of thousands of rows.
     # Pending and maintenance beats are not failures, so only 0/1 count.
@@ -2080,7 +2081,7 @@ async def tls_summary(monitor_id: int, session: AsyncSession = Depends(get_sessi
         return {"ok": False, "valid": False, "certInfo": None}
     days = hb.cert_expire
     valid_to = (
-        datetime.datetime.utcnow() + datetime.timedelta(days=days)
+        clock.utcnow() + datetime.timedelta(days=days)
     ).isoformat()
     return {
         "ok": True,
@@ -3101,7 +3102,7 @@ async def post_incident(
     if not res.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Status page not found")
 
-    now = datetime.datetime.utcnow()
+    now = clock.utcnow()
 
     if data.id is not None:
         res = await session.execute(
@@ -3281,7 +3282,7 @@ async def get_status_page_heartbeat(
     uptime_windows: str = "24,720,1y",
     beats: bool = True,
 ):
-    now = datetime.datetime.utcnow()
+    now = clock.utcnow()
 
     # The authenticated dashboard needs every monitor with full detail. An
     # anonymous public-status-page view must only ever see the monitors that
@@ -3318,7 +3319,7 @@ async def get_status_page_heartbeat(
     since_dt = None
     if since is not None:
         try:
-            since_dt = datetime.datetime.utcfromtimestamp(since)
+            since_dt = clock.utcfromtimestamp(since)
         except (OverflowError, OSError, ValueError):
             raise HTTPException(status_code=400, detail="invalidSince")
 

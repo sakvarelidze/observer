@@ -1,0 +1,6 @@
+# Python lint: real mistakes only (undefined names, unused imports, syntax
+# errors). Formatting is left alone. Run: server/venv/bin/ruff check
+extend-exclude = ["server/venv"]
+
+[lint]
+select = ["F", "E9"]

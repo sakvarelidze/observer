@@ -98,7 +98,7 @@ npm install
 # Set up the Python venv and install backend deps
 python3 -m venv server/venv
 source server/venv/bin/activate    # Windows: server\venv\Scripts\activate
-pip install -r server/requirements.txt
+pip install -r server/requirements-dev.txt   # runtime deps + ruff for npm run lint
 
 # Run frontend (Vite, port 3000) and backend (FastAPI, port 3001) together
 npm run dev
@@ -179,6 +179,38 @@ volumes:
 ```
 
 For SQLite users on existing databases that came from the original Uptime Kuma layout, the legacy table-rename + column-add migration runs automatically on first start. Postgres and MySQL deployments are new with the Python rewrite and start from a clean schema.
+
+## Running in production
+
+Observer serves the web UI itself when `dist/` sits next to `server/`, so one process holds the whole app and one deploy updates UI and backend together:
+
+```bash
+npm ci && npm run build                      # writes dist/
+pip install -r server/requirements.txt
+JWT_SECRET=... python -m server.server --host 127.0.0.1 --port 3001
+```
+
+Run exactly one process (no `--workers N`): the scheduler, login rate limiter and session secret live in memory.
+
+Behind nginx, forward everything to it, so `/api`, `/mcp` and the UI all come from the same build:
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name observer.example.com;
+    # ssl_certificate ... ;
+
+    location / {
+        proxy_pass         http://127.0.0.1:3001;
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_buffering    off;
+    }
+}
+```
+
+Then turn on **Settings → Reverse proxy → trust X-Forwarded-* headers** so logins and rate limits see real client IPs. Serving `dist/` from a separate nginx `root` also works, but then every deploy must update both places.
 
 ## API
 

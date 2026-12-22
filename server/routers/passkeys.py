@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import datetime
 import json
 import secrets
 import time
@@ -31,6 +30,7 @@ from webauthn.helpers.structs import (
 
 from ..db import models
 from . import api
+from .. import clock
 
 router = APIRouter(prefix="/api/passkeys")
 
@@ -264,7 +264,7 @@ async def login(
         raise HTTPException(status_code=401, detail="passkeyInvalid") from exc
 
     passkey.sign_count = verified.new_sign_count
-    passkey.last_used_at = datetime.datetime.utcnow()
+    passkey.last_used_at = clock.utcnow()
     await session.commit()
     api._clear_login_failures(key)
     # User verification (PIN or biometric) makes the passkey a second factor
