@@ -127,6 +127,9 @@
                             </span>
                             <span v-if="!key.expires" class="key-meta-sep">·</span>
                             <span v-if="!key.expires" class="key-meta-faint">never expires</span>
+                            <span class="key-meta-sep">·</span>
+                            <span v-if="key.lastUsedAt">used {{ relativeTime(key.lastUsedAt) }}</span>
+                            <span v-else class="key-meta-faint">never used</span>
                         </div>
                     </div>
                     <div class="key-row-actions">
@@ -240,7 +243,8 @@ export default {
                 return "-";
             }
             try {
-                return dayjs(value).fromNow();
+                // The server sends naive UTC timestamps.
+                return dayjs.utc(value).fromNow();
             } catch (e) {
                 return value;
             }
@@ -258,7 +262,7 @@ export default {
                 return false;
             }
             try {
-                return dayjs(key.expires).isBefore(dayjs());
+                return dayjs.utc(key.expires).isBefore(dayjs());
             } catch (e) {
                 return false;
             }
