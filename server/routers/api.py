@@ -20,10 +20,11 @@ import json
 import jwt
 import secrets
 import hashlib
+import ssl
 import logging
 import pyotp
 from passlib.context import CryptContext
-from ldap3 import Server, Connection, ALL
+from ldap3 import Server, Connection, ALL, AUTO_BIND_TLS_BEFORE_BIND, Tls
 from ldap3.core.exceptions import LDAPBindError
 from ldap3.utils.dn import escape_rdn
 from datetime import datetime as dt_datetime, timezone, timedelta
@@ -207,10 +208,17 @@ def generate_token(user: models.User) -> str:
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
-def generate_ldap_token(username: str) -> str:
-    """LDAP-only users have no local row; they get non-admin access."""
+def _ldap_config_version(url: str, dn_template: str) -> str:
+    return hashlib.sha256(f"{url}\n{dn_template}".encode()).hexdigest()[:16]
+
+
+def generate_ldap_token(username: str, url: str, dn_template: str) -> str:
+    """LDAP-only users have no local row; they get non-admin access. The token
+    names the LDAP config it was issued under, so turning LDAP off or pointing
+    it elsewhere signs every LDAP user out."""
     payload = {
         "username": username,
+        "ldv": _ldap_config_version(url, dn_template),
         "ldap": True,
         "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24),
     }
@@ -237,6 +245,11 @@ async def user_for_token(session: AsyncSession, payload: dict):
 async def token_is_admin(session: AsyncSession, payload: dict):
     """True/False for a valid token's admin rights, None when it is revoked."""
     if payload.get("ldap"):
+        url, tmpl, _ = await get_ldap_settings(session)
+        if not (url and tmpl) or not secrets.compare_digest(
+            str(payload.get("ldv", "")), _ldap_config_version(url, tmpl)
+        ):
+            return None
         return False
     user = await user_for_token(session, payload)
     return None if user is None else bool(user.is_admin)
@@ -369,16 +382,18 @@ def require_api_key(required_role: str = "read"):
     return dependency
 
 
-async def get_ldap_settings(session: AsyncSession) -> tuple[str | None, str | None]:
+async def get_ldap_settings(session: AsyncSession) -> tuple[str | None, str | None, bool]:
+    """LDAP URL, bind-DN template and whether to upgrade ldap:// with StartTLS."""
     res = await session.execute(
         select(models.Setting).where(
-            models.Setting.key.in_(["ldapURL", "ldapDNTemplate"])
+            models.Setting.key.in_(["ldapURL", "ldapDNTemplate", "ldapStartTLS"])
         )
     )
     data = {s.key: s.value for s in res.scalars().all()}
     url = data.get("ldapURL") or os.getenv("LDAP_URL")
     tmpl = data.get("ldapDNTemplate") or os.getenv("LDAP_DN_TEMPLATE")
-    return url, tmpl
+    start_tls = str(data.get("ldapStartTLS") or os.getenv("LDAP_STARTTLS", "")).lower() in {"1", "true"}
+    return url, tmpl, start_tls
 
 
 class LoginRequest(BaseModel):
@@ -709,16 +724,20 @@ async def login(
         _clear_login_failures(ip)
         return {"token": generate_token(user)}
 
-    ldap_url, ldap_dn_template = await get_ldap_settings(session)
+    ldap_url, ldap_dn_template, ldap_start_tls = await get_ldap_settings(session)
     # LDAP is only for names with no local account: a local user's 2FA and
     # deactivation must not be bypassable through the directory.
     if ldap_url and ldap_dn_template and user is None and req.password:
         dn = ldap_dn_template.format(username=escape_rdn(req.username))
 
         def _bind() -> None:
-            server = Server(ldap_url, get_info=ALL, connect_timeout=5)
+            # Verify the directory's certificate (ldaps:// or StartTLS); ldap3
+            # accepts any certificate unless told otherwise.
+            tls = Tls(validate=ssl.CERT_REQUIRED)
+            server = Server(ldap_url, get_info=ALL, connect_timeout=5, tls=tls)
             conn = Connection(
-                server, dn, req.password, auto_bind=True, receive_timeout=5
+                server, dn, req.password, receive_timeout=5,
+                auto_bind=AUTO_BIND_TLS_BEFORE_BIND if ldap_start_tls else True,
             )
             conn.unbind()
 
@@ -726,7 +745,7 @@ async def login(
             # ldap3 is blocking; keep it off the event loop that runs the monitors.
             await asyncio.to_thread(_bind)
             _clear_login_failures(ip)
-            return {"token": generate_ldap_token(req.username)}
+            return {"token": generate_ldap_token(req.username, ldap_url, ldap_dn_template)}
         except LDAPBindError as exc:
             logger.info("LDAP authentication failed for %s", req.username)
             _record_login_failure(ip)
