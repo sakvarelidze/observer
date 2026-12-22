@@ -2,7 +2,7 @@
     <div class="settings-page">
         <header class="page-head">
             <div class="page-head-text">
-                <h2 class="page-title">API Keys</h2>
+                <h2 class="page-title">API keys</h2>
                 <p class="page-sub">programmatic access to your Observer instance. each key is shown once at creation. store it in a password manager.</p>
             </div>
             <button

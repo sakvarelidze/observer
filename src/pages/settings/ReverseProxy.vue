@@ -1,7 +1,7 @@
 <template>
     <div class="settings-page">
         <header class="page-head">
-            <h2 class="page-title">Reverse Proxy</h2>
+            <h2 class="page-title">Reverse proxy</h2>
             <p class="page-sub">trust upstream proxy headers and run a Cloudflare tunnel directly from this instance.</p>
         </header>
 

@@ -14,7 +14,7 @@
         <main class="main">
             <header class="page-head">
                 <div class="page-head-text">
-                    <h2 class="page-title">maintenance windows</h2>
+                    <h2 class="page-title">Maintenance windows</h2>
                     <p class="page-sub">scheduled or ad-hoc maintenance suppresses alerts and tells visitors a downtime is expected. attach monitors so heartbeats are tagged as "under maintenance" while a window is active.</p>
                 </div>
                 <router-link to="/maintenance/new" class="action primary">

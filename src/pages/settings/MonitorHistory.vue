@@ -1,7 +1,7 @@
 <template>
     <div class="settings-page">
         <header class="page-head">
-            <h2 class="page-title">Monitor History</h2>
+            <h2 class="page-title">Monitor history</h2>
             <p class="page-sub">how long to keep heartbeats. older data is dropped to keep the database fast and small.</p>
         </header>
 

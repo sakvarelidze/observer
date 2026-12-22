@@ -15,7 +15,10 @@
 
         <main class="main">
             <header class="page-head">
-                <p class="page-sub">public dashboards your users can subscribe to. each one is a curated subset of your monitors.</p>
+                <div class="page-head-text">
+                    <h2 class="page-title">Status pages</h2>
+                    <p class="page-sub">public dashboards your users can subscribe to. each one is a curated subset of your monitors.</p>
+                </div>
                 <router-link to="/status-pages/new" class="action primary">
                     <font-awesome-icon icon="plus" />
                     <span>new page</span>
@@ -245,9 +248,22 @@ export default {
 
 .page-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
+
+    .page-head-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+    }
 
     .page-sub {
         margin: 0;

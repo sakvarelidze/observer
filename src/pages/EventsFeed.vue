@@ -14,7 +14,7 @@
         <main class="main">
             <header class="page-head">
                 <div class="page-head-text">
-                    <h2 class="page-title">recent activity</h2>
+                    <h2 class="page-title">Recent activity</h2>
                     <p class="page-sub">status changes across all your monitors. ordered newest first; auto-refreshes every 30s.</p>
                 </div>
                 <span class="updated-meta">updated {{ relativeTime(lastUpdated) }}</span>
