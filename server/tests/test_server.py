@@ -1524,6 +1524,20 @@ def test_api_key_expiry_is_stored_as_utc(client):
     assert key["expires"] == "2030-01-01T08:00:00"
 
 
+def test_read_key_cannot_read_monitor_secrets(client):
+    client.post("/api/monitors", json={"name": "S", "url": "http://example.com", "basic_auth_pass": "hunter2"})
+    monitor_id = client.get("/api/monitors").json()[0]["id"]
+    keys = {r: client.post("/api/api-keys", json={"name": r, "role": r}).json()["key"] for r in ("read", "readwrite")}
+    auth = client.headers.pop("Authorization")
+    try:
+        assert client.get(f"/api/monitor/{monitor_id}", headers={"X-API-Key": keys["read"]}).status_code == 403
+        assert client.get("/api/monitors", headers={"X-API-Key": keys["read"]}).status_code == 200
+        res = client.get(f"/api/monitor/{monitor_id}", headers={"X-API-Key": keys["readwrite"]})
+        assert res.status_code == 200 and "hunter2" in res.text
+    finally:
+        client.headers["Authorization"] = auth
+
+
 def test_status_page_uptime_one_down_in_window(client):
     """1 down + 100 ups inside the 24h window → 100/(101) = 99.0099%."""
     from server.db import database, models
