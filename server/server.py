@@ -35,6 +35,7 @@ from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Scope, Receive, Send
 
 from server.cloudflared import CloudflaredManager
+from server import clock
 
 # Parse --data-file early so the database can be initialized with it
 _early_parser = argparse.ArgumentParser(add_help=False)
@@ -319,7 +320,7 @@ async def _prune_old_heartbeats() -> int:
         if days < 1:
             return 0
 
-        cutoff = datetime.datetime.utcnow() - datetime.timedelta(days=days)
+        cutoff = clock.utcnow() - datetime.timedelta(days=days)
         result = await session.execute(
             delete(models.Heartbeat).where(models.Heartbeat.time < cutoff)
         )
@@ -710,7 +711,7 @@ def create_app() -> FastAPI:
             )
             monitors = res.scalars().all()
 
-            now = datetime.datetime.utcnow()
+            now = clock.utcnow()
             tasks: list[asyncio.Future] = []
             results: list[tuple[models.Monitor, models.Heartbeat]] = []
 
@@ -809,7 +810,7 @@ def create_app() -> FastAPI:
         resend_ok = True
         if m.last_cert_notified_at:
             resend_ok = (
-                datetime.datetime.utcnow() - m.last_cert_notified_at
+                clock.utcnow() - m.last_cert_notified_at
             ) >= datetime.timedelta(hours=24)
         if not (
             m.last_cert_notified_days is None
@@ -823,7 +824,7 @@ def create_app() -> FastAPI:
             session, m, f"Certificate expires in {hb.cert_expire} days", heartbeat_data
         )
         m.last_cert_notified_days = hb.cert_expire
-        m.last_cert_notified_at = datetime.datetime.utcnow()
+        m.last_cert_notified_at = clock.utcnow()
 
     async def _check_slow_response(session, m, hb) -> None:
         """Alert once per streak of consecutive slow UP probes; tracked via

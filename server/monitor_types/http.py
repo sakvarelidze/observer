@@ -13,6 +13,7 @@ from server.tls import fetch_presented_chain
 
 from .monitor_type import MonitorType
 from .utils import exception_message, ssl_ctx_for_monitor
+from .. import clock
 
 
 async def _fetch(monitor, verify, proxies, method, url, headers, body, timeout, auth):
@@ -74,7 +75,7 @@ class HTTPMonitor(MonitorType):
             if not cert or "notAfter" not in cert:
                 return None
             expiry = datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z")
-            return (expiry - datetime.utcnow()).days
+            return (expiry - clock.utcnow()).days
         except Exception:
             return None
 
