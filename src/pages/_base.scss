@@ -162,3 +162,10 @@ $v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
     50% { transform: scaleY(1); opacity: 1; }
 }
+
+// icon.svg is drawn in white; masking it lets the logo take the theme's text colour.
+@mixin logo-mark {
+    display: block;
+    background: var(--text);
+    mask: url("/icon.svg") center / contain no-repeat;
+}

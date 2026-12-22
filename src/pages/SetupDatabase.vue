@@ -2,7 +2,7 @@
     <div class="v2-setup-db">
         <div class="v2-auth-card wide">
             <header class="v2-auth-brand">
-                <object class="v2-auth-mark" data="/icon.svg" />
+                <span class="v2-auth-mark" aria-hidden="true" />
                 <span class="v2-auth-name">Observer</span>
                 <span class="v2-auth-tag">Choose a database</span>
             </header>

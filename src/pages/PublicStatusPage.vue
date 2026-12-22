@@ -16,7 +16,8 @@
     <div v-else class="public-shell" :class="`status-${overallKey}`">
         <header class="public-hero">
             <div class="hero-brand">
-                <img v-if="config.icon" :src="config.icon" alt="" class="hero-icon">
+                <span v-if="config.icon === '/icon.svg'" class="hero-icon hero-icon-default" aria-hidden="true" />
+                <img v-else-if="config.icon" :src="config.icon" alt="" class="hero-icon">
                 <h1 class="hero-title">{{ config.title || slug }}</h1>
             </div>
 
@@ -498,6 +499,10 @@ export default {
         height: 36px;
         border-radius: 9px;
         object-fit: contain;
+    }
+
+    .hero-icon-default {
+        @include logo-mark;
     }
 
     .hero-title {
