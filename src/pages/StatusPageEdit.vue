@@ -67,16 +67,7 @@
                                 <span class="field-label">visibility</span>
                                 <div class="row-toggle">
                                     <span class="toggle-label-text">{{ form.public ? "public" : "private" }}</span>
-                                    <button
-                                        type="button"
-                                        class="toggle"
-                                        :class="{ on: form.public }"
-                                        role="switch"
-                                        :aria-checked="form.public ? 'true' : 'false'"
-                                        @click="form.public = !form.public"
-                                    >
-                                        <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                                    </button>
+                                    <Toggle v-model="form.public" aria-label="public" />
                                 </div>
                                 <span class="field-help">private pages still resolve at the URL but require a logged-in admin.</span>
                             </div>
@@ -251,6 +242,7 @@
 </template>
 
 <script>
+import Toggle from "../components/Toggle.vue";
 import CommandPalette from "./CommandPalette.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import LoaderBars from "./LoaderBars.vue";
@@ -274,10 +266,13 @@ function nextGroupKey() {
 
 export default {
     name: "StatusPageEdit",
-    components: { CommandPalette,
+    components: {
+        CommandPalette,
         ConfirmDialog,
         LoaderBars,
-        MenuTrigger },
+        MenuTrigger,
+        Toggle,
+    },
     props: {
         slug: {
             type: String,
@@ -789,47 +784,6 @@ export default {
     .toggle-label-text {
         font-size: 12.5px;
         color: var(--text);
-    }
-}
-
-.toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-        display: inline-block;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on .toggle-track {
-        background: hsl(142 71% 45% / 0.22);
-        border-color: hsl(142 71% 45% / 0.5);
-    }
-
-    &.on .toggle-thumb {
-        transform: translateX(16px);
-        background: hsl(142 71% 60%);
     }
 }
 

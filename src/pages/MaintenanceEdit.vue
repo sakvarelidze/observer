@@ -46,16 +46,7 @@
                             <span class="field-label">enabled</span>
                             <div class="row-toggle">
                                 <span class="toggle-label-text">{{ form.active ? "this window is active" : "paused (won't fire even if scheduled)" }}</span>
-                                <button
-                                    type="button"
-                                    class="toggle"
-                                    :class="{ on: form.active }"
-                                    role="switch"
-                                    :aria-checked="form.active ? 'true' : 'false'"
-                                    @click="form.active = !form.active"
-                                >
-                                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                                </button>
+                                <Toggle v-model="form.active" aria-label="maintenance window enabled" />
                             </div>
                         </div>
                     </div>
@@ -410,6 +401,7 @@
 </template>
 
 <script>
+import Toggle from "../components/Toggle.vue";
 import cronstrue from "cronstrue";
 import CommandPalette from "./CommandPalette.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
@@ -473,10 +465,13 @@ function pad(n) {
 
 export default {
     name: "MaintenanceEdit",
-    components: { CommandPalette,
+    components: {
+        CommandPalette,
         ConfirmDialog,
         LoaderBars,
-        MenuTrigger },
+        MenuTrigger,
+        Toggle,
+    },
     data() {
         return {
             form: this.emptyForm(),
@@ -1100,6 +1095,8 @@ export default {
 }
 
 .row-toggle {
+    --toggle-on: 38 92%;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1111,47 +1108,6 @@ export default {
     .toggle-label-text {
         font-size: 12.5px;
         color: var(--text);
-    }
-}
-
-.toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-        display: inline-block;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on .toggle-track {
-        background: hsl(38 92% 50% / 0.22);
-        border-color: hsl(38 92% 50% / 0.5);
-    }
-
-    &.on .toggle-thumb {
-        transform: translateX(16px);
-        background: hsl(38 92% 60%);
     }
 }
 

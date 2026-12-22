@@ -9,7 +9,7 @@
             <LoaderBars size="md" />
         </div>
 
-        <form v-else class="form" @submit.prevent="onSave">
+        <form v-else class="form" @submit.prevent>
             <label class="field">
                 <span class="field-label">display timezone</span>
                 <select v-model="userTimezone" class="input">
@@ -23,7 +23,7 @@
 
             <label class="field">
                 <span class="field-label">server timezone</span>
-                <select v-model="settings.serverTimezone" class="input">
+                <select v-model="settings.serverTimezone" class="input" @change="save('serverTimezone', $event.target.value)">
                     <option value="UTC">UTC</option>
                     <option v-for="tz in timezoneList" :key="tz.value" :value="tz.value">
                         {{ tz.name }}
@@ -37,17 +37,11 @@
                     <span class="field-label">search engine indexing</span>
                     <span class="field-help">when discouraged, the dashboard and status pages send a noindex directive so search engines skip them.</span>
                 </div>
-                <button
-                    type="button"
-                    class="toggle"
-                    :class="{ on: !!settings.searchEngineIndex }"
-                    role="switch"
-                    :aria-checked="settings.searchEngineIndex ? 'true' : 'false'"
-                    @click="settings.searchEngineIndex = !settings.searchEngineIndex"
-                >
-                    <span class="toggle-label">{{ settings.searchEngineIndex ? "allowed" : "discouraged" }}</span>
-                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                </button>
+                <Toggle
+                    :model-value="settings.searchEngineIndex"
+                    aria-label="allow search engine indexing"
+                    @update:model-value="save('searchEngineIndex', $event)"
+                />
             </div>
 
             <div class="field">
@@ -60,6 +54,7 @@
                             type="radio"
                             name="entryPage"
                             value="dashboard"
+                            @change="save('entryPage', 'dashboard')"
                         >
                         <span class="radio-label">
                             <span class="radio-title">dashboard</span>
@@ -76,6 +71,7 @@
                             type="radio"
                             name="entryPage"
                             :value="`statusPage-${page.slug}`"
+                            @change="save('entryPage', `statusPage-${page.slug}`)"
                         >
                         <span class="radio-label">
                             <span class="radio-title">status page · {{ page.title }}</span>
@@ -95,6 +91,7 @@
                         placeholder="https://"
                         pattern="https?://.+"
                         autocomplete="off"
+                        @change="saveBaseUrl($event.target)"
                     >
                     <button type="button" class="action ghost" @click="autoBaseUrl">
                         auto-detect
@@ -108,31 +105,14 @@
                     <span class="field-label">DNS cache (nscd)</span>
                     <span class="field-help">recommended on docker. caches DNS lookups so transient resolver hiccups don't trigger false alarms.</span>
                 </div>
-                <button
-                    type="button"
-                    class="toggle"
-                    :class="{ on: !!settings.nscd }"
-                    role="switch"
-                    :aria-checked="settings.nscd ? 'true' : 'false'"
-                    @click="settings.nscd = !settings.nscd"
-                >
-                    <span class="toggle-label">{{ settings.nscd ? "enabled" : "disabled" }}</span>
-                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                </button>
+                <Toggle
+                    :model-value="settings.nscd"
+                    aria-label="DNS cache"
+                    @update:model-value="save('nscd', $event)"
+                />
             </div>
 
-            <footer class="form-foot">
-                <span v-if="error" class="form-error">{{ error }}</span>
-                <span v-else-if="savedRecently" class="form-saved">saved</span>
-                <button
-                    type="submit"
-                    class="action primary"
-                    :disabled="saving"
-                >
-                    <span v-if="!saving">save changes</span>
-                    <span v-else>saving…</span>
-                </button>
-            </footer>
+            <p v-if="error" class="form-error" role="alert">{{ error }}</p>
         </form>
     </div>
 </template>
@@ -141,10 +121,14 @@
 import dayjs from "dayjs";
 import { timezoneList } from "../../util-frontend";
 import LoaderBars from "../LoaderBars.vue";
+import Toggle from "../../components/Toggle.vue";
 
 export default {
     name: "SettingsGeneral",
-    components: { LoaderBars },
+    components: {
+        LoaderBars,
+        Toggle,
+    },
     data() {
         return {
             settings: {
@@ -155,10 +139,7 @@ export default {
                 nscd: false,
             },
             loading: true,
-            saving: false,
             error: null,
-            savedRecently: false,
-            savedTimer: null,
             timezoneList: timezoneList(),
         };
     },
@@ -183,9 +164,6 @@ export default {
     mounted() {
         this.fetchSettings();
     },
-    beforeUnmount() {
-        clearTimeout(this.savedTimer);
-    },
     methods: {
         async fetchSettings() {
             this.loading = true;
@@ -207,25 +185,25 @@ export default {
             }
         },
         autoBaseUrl() {
-            if (typeof window !== "undefined") {
-                this.settings.primaryBaseURL = window.location.protocol + "//" + window.location.host;
-            }
+            this.save("primaryBaseURL", window.location.protocol + "//" + window.location.host);
         },
-        async onSave() {
-            this.saving = true;
+        saveBaseUrl(input) {
+            if (!input.checkValidity()) {
+                this.error = "the base URL must start with http:// or https://";
+                return;
+            }
+            this.save("primaryBaseURL", input.value.trim());
+        },
+        // Every field saves on its own as soon as it changes; a failed save puts the old value back.
+        async save(key, value) {
+            const previous = this.settings[key];
+            this.settings[key] = value;
             this.error = null;
-            this.savedRecently = false;
             try {
-                await this.$root.api.post("/settings", { settings: { ...this.settings } });
-                this.savedRecently = true;
-                clearTimeout(this.savedTimer);
-                this.savedTimer = setTimeout(() => {
-                    this.savedRecently = false;
-                }, 2400);
+                await this.$root.api.post("/settings", { settings: { [key]: value } });
             } catch (e) {
+                this.settings[key] = previous;
                 this.error = e?.response?.data?.detail || e?.message || "could not save settings";
-            } finally {
-                this.saving = false;
             }
         },
     },
@@ -340,55 +318,6 @@ export default {
     }
 }
 
-.toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text-muted);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on {
-        color: hsl(142 71% 70%);
-        .toggle-track {
-            background: hsl(142 71% 45% / 0.22);
-            border-color: hsl(142 71% 45% / 0.5);
-        }
-        .toggle-thumb {
-            transform: translateX(16px);
-            background: hsl(142 71% 60%);
-        }
-    }
-}
-
 .radio-group {
     display: flex;
     flex-direction: column;
@@ -435,24 +364,12 @@ export default {
     }
 }
 
-.form-foot {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 8px;
-
-    .form-error,
-    .form-saved {
-        flex: 1;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .form-error { color: hsl(0 84% 65%); }
-    .form-saved { color: hsl(142 71% 65%); }
+.form-error {
+    margin: 0;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: hsl(0 84% 65%);
 }
 
 .action {
@@ -485,18 +402,5 @@ export default {
     }
 
     &.ghost { background: transparent; }
-
-    &.primary {
-        background: hsl(142 71% 45% / 0.18);
-        border-color: hsl(142 71% 45% / 0.5);
-        color: hsl(142 71% 70%);
-
-        &:hover:not(:disabled) {
-            background: hsl(142 71% 45% / 0.28);
-            border-color: hsl(142 71% 45% / 0.75);
-            color: hsl(142 71% 80%);
-            transform: translateY(-1px);
-        }
-    }
 }
 </style>

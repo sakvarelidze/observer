@@ -17,20 +17,13 @@
                         <span class="field-label">trust X-Forwarded-* headers</span>
                         <span class="field-help">turn on when Observer sits behind nginx, Caddy, Cloudflare, or any other reverse proxy that rewrites client IPs in headers. when off, Observer treats the connecting peer as the source of every request.</span>
                     </div>
-                    <button
-                        type="button"
-                        class="toggle"
-                        :class="{ on: !!settings.trustProxy }"
-                        role="switch"
-                        :aria-checked="settings.trustProxy ? 'true' : 'false'"
-                        @click="toggleTrustProxy"
-                    >
-                        <span class="toggle-label">{{ settings.trustProxy ? "trusted" : "ignored" }}</span>
-                        <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                    </button>
+                    <Toggle
+                        :model-value="!!settings.trustProxy"
+                        aria-label="trust X-Forwarded headers"
+                        @update:model-value="toggleTrustProxy"
+                    />
                 </div>
-                <span v-if="settingsError" class="form-error">{{ settingsError }}</span>
-                <span v-else-if="settingsSaved" class="form-saved">saved</span>
+                <span v-if="settingsError" class="form-error" role="alert">{{ settingsError }}</span>
             </div>
         </section>
 
@@ -150,19 +143,21 @@
 <script>
 import LoaderBars from "../LoaderBars.vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
+import Toggle from "../../components/Toggle.vue";
 
 export default {
     name: "SettingsReverseProxy",
-    components: { LoaderBars,
-        ConfirmDialog },
+    components: {
+        ConfirmDialog,
+        LoaderBars,
+        Toggle,
+    },
     data() {
         return {
             // trustProxy setting
             settings: { trustProxy: false },
             settingsLoading: true,
             settingsError: null,
-            settingsSaved: false,
-            settingsSavedTimer: null,
 
             // Cloudflared
             cfLoading: true,
@@ -198,7 +193,6 @@ export default {
         this.fetchCloudflared();
     },
     beforeUnmount() {
-        clearTimeout(this.settingsSavedTimer);
         clearTimeout(this.cfActionTimer);
     },
     methods: {
@@ -218,16 +212,10 @@ export default {
             const original = this.settings.trustProxy;
             this.settings.trustProxy = !original;
             this.settingsError = null;
-            this.settingsSaved = false;
             try {
                 await this.$root.api.post("/settings", {
                     settings: { trustProxy: this.settings.trustProxy },
                 });
-                this.settingsSaved = true;
-                clearTimeout(this.settingsSavedTimer);
-                this.settingsSavedTimer = setTimeout(() => {
-                    this.settingsSaved = false;
-                }, 2000);
             } catch (e) {
                 this.settings.trustProxy = original;
                 this.settingsError = e?.response?.data?.detail || e?.message || "could not save";
@@ -435,55 +423,6 @@ export default {
         border: 1px solid var(--border);
         border-radius: 4px;
         color: var(--text-muted);
-    }
-}
-
-.toggle {
-    appearance: none;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text-muted);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 0;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 38px;
-        height: 22px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on {
-        color: hsl(142 71% 70%);
-        .toggle-track {
-            background: hsl(142 71% 45% / 0.22);
-            border-color: hsl(142 71% 45% / 0.5);
-        }
-        .toggle-thumb {
-            transform: translateX(16px);
-            background: hsl(142 71% 60%);
-        }
     }
 }
 

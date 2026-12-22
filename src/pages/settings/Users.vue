@@ -99,17 +99,13 @@
                         </span>
                     </div>
                     <div class="user-row-actions">
-                        <button
-                            type="button"
-                            class="row-toggle-btn"
-                            :class="{ on: user.active }"
+                        <Toggle
+                            :model-value="!!user.active"
                             :disabled="isCurrentUser(user)"
                             :title="toggleTitle(user)"
-                            @click="askToggle(user)"
-                        >
-                            <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                            <span class="toggle-label">{{ user.active ? "on" : "off" }}</span>
-                        </button>
+                            :aria-label="`${user.username} active`"
+                            @update:model-value="askToggle(user)"
+                        />
                         <button
                             type="button"
                             class="row-btn danger"
@@ -160,13 +156,17 @@
 </template>
 
 <script>
+import Toggle from "../../components/Toggle.vue";
 import LoaderBars from "../LoaderBars.vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
 
 export default {
     name: "SettingsUsers",
-    components: { LoaderBars,
-        ConfirmDialog },
+    components: {
+        ConfirmDialog,
+        LoaderBars,
+        Toggle,
+    },
     data() {
         return {
             users: [],
@@ -618,63 +618,6 @@ export default {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-}
-
-.row-toggle-btn {
-    appearance: none;
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-
-    .toggle-track {
-        box-sizing: border-box;
-        position: relative;
-        width: 28px;
-        height: 16px;
-        background: var(--control);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        transition: background 160ms ease, border-color 160ms ease;
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 1px;
-        left: 1px;
-        width: 12px;
-        height: 12px;
-        background: var(--text-faint);
-        border-radius: 50%;
-        transition: transform 220ms $v2-ease, background 160ms ease;
-    }
-
-    &.on {
-        color: hsl(142 71% 70%);
-
-        .toggle-track {
-            background: hsl(142 71% 45% / 0.22);
-            border-color: hsl(142 71% 45% / 0.5);
-        }
-
-        .toggle-thumb {
-            transform: translateX(12px);
-            background: hsl(142 71% 60%);
-        }
-    }
-
-    &:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
 }
 
 .row-btn {
